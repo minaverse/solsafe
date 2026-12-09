@@ -15,6 +15,9 @@ Live: https://minaverse.github.io/solsafe/
 - **Liquidity** — locked/burned liquidity percentage, detected lockers (Raydium, Jupiter Lock, …), and total pool liquidity.
 - **Market data** — price, market cap, FDV, 24h volume, main pair, and pair age from DexScreener.
 - **Live price & price chart** — candle chart (1H / 4H / 1D) from GeckoTerminal with a live price that refreshes every 30 seconds. Tokens without a DEX pool show "chart not available" instead.
+- **Result page** — every check opens on its own full page (shareable via `?mint=…`, browser back button works).
+- **Trending Tokens** — the Solana tokens with the most trading activity right now, with 1H / 6H / 24H filters; tap "Check" on any row to check that token. Trending is not a safety signal. Data: GeckoTerminal.
+- **Settings** — language, light/dark theme, default chart timeframe, live-price auto-refresh on/off, and clear-history, all saved on your device.
 - **Bilingual UI** — Indonesian and English, with a toggle (default: Indonesian).
 - **Light & dark mode** — with a toggle, saved on your device.
 - **Shareable results** — every check is reflected in the URL (`?mint=…`).
@@ -32,7 +35,7 @@ Live: https://minaverse.github.io/solsafe/
 | --- | --- | --- |
 | [RugCheck API](https://api.rugcheck.xyz) | Risk score, risks, authorities, holders, locked liquidity | No |
 | [DexScreener API](https://api.dexscreener.com) | Price, market cap, FDV, volume, pairs, live price | No |
-| [GeckoTerminal API](https://api.geckoterminal.com) | Price-chart candles (OHLCV) | No |
+| [GeckoTerminal API](https://api.geckoterminal.com) | Price-chart candles (OHLCV), trending pools | No |
 
 All data is fetched directly from your browser. There is no backend, no account, no wallet connection, and no API key.
 

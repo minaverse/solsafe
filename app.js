@@ -65,6 +65,9 @@ var HISTORY_KEY = 'solsafe-history';
 var HISTORY_MAX = 10;
 var LANG_KEY = 'solsafe-lang';
 var THEME_KEY = 'solsafe-theme';
+var CHART_TF_KEY = 'solsafe-chart-tf';
+var AUTO_REFRESH_KEY = 'solsafe-autorefresh';
+var GT_TRENDING = 'https://api.geckoterminal.com/api/v2/networks/solana/trending_pools';
 var BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 var EXAMPLES = [
@@ -78,9 +81,12 @@ var I18N = {
   id: {
     appTagline: 'Cek keamanan token Solana sebelum beli',
     navCheck: 'Cek Token',
+    navTokens: 'Token',
     navHistory: 'Riwayat',
     navHowto: 'Cara Menggunakan',
     navAbout: 'Tentang Kami',
+    navSettings: 'Setting',
+    backBtn: 'Kembali',
     checkTitle: 'Cek Token',
     checkSub: 'Tempel alamat mint token Solana, lihat skor risikonya dalam hitungan detik.',
     inputLabel: 'Alamat mint token',
@@ -127,7 +133,7 @@ var I18N = {
     howtoStep1Title: 'Tempel alamat mint',
     howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu contoh: SOL, BONK, atau JUP.',
     howtoStep2Title: 'Tekan "Cek Keamanan"',
-    howtoStep2Body: 'Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener.',
+    howtoStep2Body: 'Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener. Hasilnya terbuka di halaman sendiri — ketuk "Kembali" untuk kembali ke halaman utama.',
     howtoStep3Title: 'Baca skor beserta flag-nya',
     howtoStep3Body: 'Skor 0 berarti risiko terendah dan 100 berarti risiko tertinggi. Jangan baca skor sendirian — selalu lihat daftar flag di bawahnya.',
     howtoSectionsTitle: 'Memahami tiap bagian laporan',
@@ -154,7 +160,7 @@ var I18N = {
     aboutMadeTitle: 'Dibuat oleh minaverse',
     aboutMadeBody: 'SolSafe dibuat oleh minaverse (Karina) sebagai project open-source di GitHub. Kode sumbernya terbuka — silakan dilihat, dipakai, dan dikembangkan.',
     aboutDataTitle: 'Sumber data',
-    aboutDataBody: 'Data diambil dari dua API publik gratis: RugCheck untuk skor risiko dan data on-chain, serta DexScreener untuk data pasar. Semua panggilan API dilakukan langsung dari browser kamu.',
+    aboutDataBody: 'Data diambil dari tiga API publik gratis: RugCheck untuk skor risiko dan data on-chain, DexScreener untuk data pasar, dan GeckoTerminal untuk grafik harga dan token trending. Semua panggilan API dilakukan langsung dari browser kamu.',
     aboutPrinciplesTitle: 'Prinsip kami',
     aboutPrinciple1: 'Client-side — tidak ada server, semua berjalan di browser kamu.',
     aboutPrinciple2: 'Read-only — aplikasi hanya membaca data publik, tidak pernah mengubah apa pun.',
@@ -207,19 +213,67 @@ var I18N = {
     chartSource: 'Sumber data chart: GeckoTerminal (gratis, tanpa API key).',
     howtoSecChart: 'Grafik harga',
     howtoSecChartBody: 'Grafik candle dari pool DEX terbesar token ini, dengan harga live yang diperbarui tiap 30 detik. Ganti timeframe dengan tombol 1H, 4H, atau 1D. Token tanpa pool tidak punya grafik.',
+    howtoSecTokens: 'Token Trending',
+    howtoSecTokensBody: 'Daftar token Solana yang paling ramai diperdagangkan, dengan filter timeframe 1H, 6H, atau 24H. Data dari GeckoTerminal. Trending bukan berarti aman — ketuk "Cek" di baris mana pun untuk memeriksa keamanan token itu.',
+    howtoSecSettings: 'Setting',
+    howtoSecSettingsBody: 'Atur bahasa, tema terang/gelap, timeframe default chart, dan nyala-mati refresh harga live. Semua pengaturan tersimpan di perangkat ini.',
     linksTitle: 'Tautan keluar',
     linksWhy: 'Verifikasi sendiri di sumber aslinya.',
     disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal API (gratis, tanpa API key).',
     emptyHint: 'Tempel alamat mint di atas, atau coba salah satu contoh token.',
-    tokenLabel: 'Token'
+    tokenLabel: 'Token',
+    tokensTitle: 'Token Trending',
+    tokensSub: 'Token Solana yang paling ramai diperdagangkan saat ini.',
+    tokensDisclaimer: 'Trending berdasarkan aktivitas trading — bukan rekomendasi dan bukan berarti aman. Selalu cek keamanan token dulu sebelum membeli.',
+    tokensSource: 'Data trending: GeckoTerminal (gratis, tanpa API key).',
+    tokensRefresh: 'Refresh',
+    tokensUpdated: 'diperbarui {s} detik lalu',
+    tokensUpdateFailed: 'Gagal memperbarui daftar — menampilkan data terakhir.',
+    tokensLoading: 'Memuat token trending…',
+    tokensError: 'Tidak bisa memuat token trending. Periksa koneksi internetmu, lalu coba lagi.',
+    tokensRate: 'Terlalu banyak permintaan ke GeckoTerminal. Tunggu sebentar, lalu coba lagi.',
+    tokensLoadMore: 'Muat lebih banyak',
+    tokensCheck: 'Cek',
+    tokensPrice: 'Harga',
+    tokensFdv: 'FDV',
+    tokensVolume: 'Volume',
+    tokensTxns: 'Transaksi',
+    tokensDex: 'DEX',
+    tokensAge: 'Umur pool',
+    tokensBuys: 'Beli',
+    tokensSells: 'Jual',
+    settingsTitle: 'Setting',
+    settingsSub: 'Atur tampilan dan perilaku SolSafe di perangkat ini.',
+    settingsLang: 'Bahasa',
+    settingsLangBody: 'Bahasa antarmuka aplikasi.',
+    settingsTheme: 'Tema',
+    settingsThemeBody: 'Tampilan terang atau gelap.',
+    settingsThemeLight: 'Terang',
+    settingsThemeDark: 'Gelap',
+    settingsChartTf: 'Timeframe default chart',
+    settingsChartTfBody: 'Timeframe yang dipakai saat membuka grafik harga.',
+    settingsAutoRefresh: 'Refresh harga live',
+    settingsAutoRefreshBody: 'Perbarui harga live otomatis tiap 30 detik saat melihat grafik.',
+    settingsClearHistory: 'Hapus riwayat',
+    settingsClearHistoryBody: 'Menghapus 10 pengecekan terakhir dari perangkat ini.',
+    settingsClearConfirm: 'Ketuk lagi untuk mengonfirmasi',
+    settingsCleared: 'Riwayat dihapus.',
+    settingsReset: 'Reset pengaturan',
+    settingsResetBody: 'Kembalikan semua pengaturan ke nilai awal.',
+    settingsResetBtn: 'Reset',
+    settingsResetDone: 'Pengaturan direset.',
+    chartAutoRefreshOff: 'refresh otomatis mati'
   },
   en: {
     appTagline: 'Check a Solana token’s safety before you buy',
     navCheck: 'Check Token',
+    navTokens: 'Token',
     navHistory: 'History',
     navHowto: 'How to Use',
     navAbout: 'About Us',
+    navSettings: 'Settings',
+    backBtn: 'Back',
     checkTitle: 'Check a Token',
     checkSub: 'Paste a Solana token mint address and see its risk score in seconds.',
     inputLabel: 'Token mint address',
@@ -266,7 +320,7 @@ var I18N = {
     howtoStep1Title: 'Paste the mint address',
     howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Check Token page — or tap one of the examples: SOL, BONK, or JUP.',
     howtoStep2Title: 'Press "Check Safety"',
-    howtoStep2Body: 'Press the button and wait a few seconds while SolSafe fetches data from RugCheck and DexScreener.',
+    howtoStep2Body: 'Press the button and wait a few seconds while SolSafe fetches data from RugCheck and DexScreener. The result opens on its own page — tap "Back" to return to the main page.',
     howtoStep3Title: 'Read the score with its flags',
     howtoStep3Body: 'Score 0 means lowest risk and 100 means highest risk. Never read the score alone — always look at the flag list below it.',
     howtoSectionsTitle: 'Understanding each report section',
@@ -293,7 +347,7 @@ var I18N = {
     aboutMadeTitle: 'Made by minaverse',
     aboutMadeBody: 'SolSafe is made by minaverse (Karina) as an open-source project on GitHub. The source code is open — feel free to read, use, and build on it.',
     aboutDataTitle: 'Data sources',
-    aboutDataBody: 'Data comes from two free public APIs: RugCheck for risk scores and on-chain data, and DexScreener for market data. All API calls happen directly from your browser.',
+    aboutDataBody: 'Data comes from three free public APIs: RugCheck for risk scores and on-chain data, DexScreener for market data, and GeckoTerminal for price charts and trending tokens. All API calls happen directly from your browser.',
     aboutPrinciplesTitle: 'Our principles',
     aboutPrinciple1: 'Client-side — no server, everything runs in your browser.',
     aboutPrinciple2: 'Read-only — the app only reads public data and never changes anything.',
@@ -346,12 +400,57 @@ var I18N = {
     chartSource: 'Chart data: GeckoTerminal (free, no API key).',
     howtoSecChart: 'Price chart',
     howtoSecChartBody: 'A candle chart from this token’s largest DEX pool, with a live price updated every 30 seconds. Switch timeframes with the 1H, 4H, or 1D buttons. Tokens without a pool have no chart.',
+    howtoSecTokens: 'Trending Tokens',
+    howtoSecTokensBody: 'The Solana tokens with the most trading activity, with 1H, 6H, or 24H timeframe filters. Data from GeckoTerminal. Trending does not mean safe — tap "Check" on any row to check that token’s safety.',
+    howtoSecSettings: 'Settings',
+    howtoSecSettingsBody: 'Adjust the language, light/dark theme, default chart timeframe, and live price auto-refresh. All settings are stored on this device.',
     linksTitle: 'External links',
     linksWhy: 'Verify it yourself at the original sources.',
     disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal APIs (free, no API key).',
     emptyHint: 'Paste a mint address above, or try one of the example tokens.',
-    tokenLabel: 'Token'
+    tokenLabel: 'Token',
+    tokensTitle: 'Trending Tokens',
+    tokensSub: 'The Solana tokens with the most trading activity right now.',
+    tokensDisclaimer: 'Trending is based on trading activity — not a recommendation and not a sign that a token is safe. Always check a token’s safety before you buy.',
+    tokensSource: 'Trending data: GeckoTerminal (free, no API key).',
+    tokensRefresh: 'Refresh',
+    tokensUpdated: 'updated {s}s ago',
+    tokensUpdateFailed: 'Could not refresh the list — showing the last data.',
+    tokensLoading: 'Loading trending tokens…',
+    tokensError: 'Could not load trending tokens. Check your connection and try again.',
+    tokensRate: 'Too many requests to GeckoTerminal. Wait a moment, then try again.',
+    tokensLoadMore: 'Load more',
+    tokensCheck: 'Check',
+    tokensPrice: 'Price',
+    tokensFdv: 'FDV',
+    tokensVolume: 'Volume',
+    tokensTxns: 'Txns',
+    tokensDex: 'DEX',
+    tokensAge: 'Pool age',
+    tokensBuys: 'Buys',
+    tokensSells: 'Sells',
+    settingsTitle: 'Settings',
+    settingsSub: 'Adjust SolSafe’s appearance and behaviour on this device.',
+    settingsLang: 'Language',
+    settingsLangBody: 'The app’s interface language.',
+    settingsTheme: 'Theme',
+    settingsThemeBody: 'Light or dark appearance.',
+    settingsThemeLight: 'Light',
+    settingsThemeDark: 'Dark',
+    settingsChartTf: 'Default chart timeframe',
+    settingsChartTfBody: 'The timeframe used when opening the price chart.',
+    settingsAutoRefresh: 'Live price refresh',
+    settingsAutoRefreshBody: 'Update the live price automatically every 30 seconds while viewing a chart.',
+    settingsClearHistory: 'Clear history',
+    settingsClearHistoryBody: 'Deletes the last 10 checks from this device.',
+    settingsClearConfirm: 'Tap again to confirm',
+    settingsCleared: 'History cleared.',
+    settingsReset: 'Reset settings',
+    settingsResetBody: 'Restore all settings to their defaults.',
+    settingsResetBtn: 'Reset',
+    settingsResetDone: 'Settings reset.',
+    chartAutoRefreshOff: 'auto-refresh off'
   }
 };
 
@@ -470,15 +569,11 @@ function applyI18n() {
   document.querySelectorAll('[data-i18n]').forEach(function (el) {
     el.textContent = t(el.getAttribute('data-i18n'));
   });
-  var langBtn = $('#langToggle');
-  langBtn.innerHTML = lang === 'id'
-    ? '<span class="lang-active">ID</span>&nbsp;|&nbsp;EN'
-    : 'ID&nbsp;|&nbsp;<span class="lang-active">EN</span>';
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
+  renderSettings();
   renderExampleChips();
   renderHistory();
   if (lastResult) renderResult(lastResult);
-  else if (!$('#resultArea').dataset.state) renderEmptyHint();
 }
 function initLang() {
   var stored = null;
@@ -486,23 +581,81 @@ function initLang() {
   return stored === 'en' ? 'en' : 'id';
 }
 
-/* ---------------- views ---------------- */
+/* ---------------- pengaturan (Setting) ---------------- */
+function getStored(key) {
+  try { return localStorage.getItem(key); } catch (e) { return null; }
+}
+function setStored(key, val) {
+  try { localStorage.setItem(key, val); } catch (e) { /* ignore */ }
+}
+function getDefaultChartTf() {
+  var v = getStored(CHART_TF_KEY);
+  return (v === '1h' || v === '4h' || v === '1d') ? v : '1h';
+}
+function isAutoRefreshEnabled() {
+  return getStored(AUTO_REFRESH_KEY) !== '0';
+}
+
+/* ---------------- views & navigasi ---------------- */
+var currentView = 'check';
+
 function showView(name) {
+  currentView = name;
+  /* Halaman hasil termasuk alur cek, jadi item "Cek Token" tetap aktif. */
+  var navName = name === 'result' ? 'check' : name;
   document.querySelectorAll('.nav-item').forEach(function (btn) {
-    btn.classList.toggle('active', btn.getAttribute('data-view') === name);
+    btn.classList.toggle('active', btn.getAttribute('data-view') === navName);
   });
   document.querySelectorAll('.view').forEach(function (v) {
     v.hidden = v.id !== 'view-' + name;
   });
-  /* Polling harga hanya berjalan selagi hasil cek tampil. */
-  if (name === 'check') {
-    if (chartState.chart) {
-      onChartResize();
-      startPricePolling();
-    }
+  /* Polling harga hanya berjalan selagi halaman hasil tampil. */
+  if (name === 'result') {
+    onChartResize();
+    maybeStartPolling();
   } else {
     stopPricePolling();
   }
+  /* Auto-refresh trending hanya berjalan selagi tab Token tampil. */
+  if (name === 'tokens') {
+    startTokensAutoRefresh();
+    maybeLoadTrending();
+  } else {
+    stopTokensAutoRefresh();
+  }
+  /* View selain hasil tidak membawa mint: bersihkan ?mint= dari URL supaya
+   * reload tidak langsung membuka halaman hasil. */
+  if (name !== 'result') {
+    try {
+      var url = new URL(location.href);
+      if (url.searchParams.has('mint')) {
+        url.searchParams.delete('mint');
+        history.replaceState(null, '', url.toString());
+      }
+    } catch (e) { /* ignore */ }
+  }
+}
+
+/* Pindah ke halaman hasil (pushState supaya tombol back browser bekerja). */
+function goToResult(mint, noPush) {
+  try {
+    var url = new URL(location.href);
+    url.searchParams.set('mint', mint);
+    if (noPush) history.replaceState({ view: 'result', mint: mint }, '', url.toString());
+    else history.pushState({ view: 'result', mint: mint }, '', url.toString());
+  } catch (e) { /* ignore */ }
+  showView('result');
+}
+
+/* Kembali ke halaman utama. */
+function goHome(noPush) {
+  try {
+    var url = new URL(location.href);
+    url.searchParams.delete('mint');
+    if (noPush) history.replaceState({ view: 'check' }, '', url.toString());
+    else history.pushState({ view: 'check' }, '', url.toString());
+  } catch (e) { /* ignore */ }
+  showView('check');
 }
 
 /* ---------------- RugCheck API ---------------- */
@@ -647,13 +800,6 @@ function fetchReport(mint) {
 }
 
 /* ---------------- rendering ---------------- */
-function renderEmptyHint() {
-  stopChart();
-  var area = $('#resultArea');
-  area.dataset.state = 'empty';
-  area.innerHTML = '<div class="card"><p class="empty-hint">' + esc(t('emptyHint')) + '</p></div>';
-}
-
 function renderLoading() {
   stopChart();
   var area = $('#resultArea');
@@ -919,6 +1065,7 @@ function stopChart() {
 function renderStamp() {
   var el = $('#priceStamp');
   if (!el) return;
+  if (!isAutoRefreshEnabled()) { el.textContent = t('chartAutoRefreshOff'); return; }
   if (!chartState.lastPriceAt) { el.textContent = t('chartLoading'); return; }
   var s = Math.floor((Date.now() - chartState.lastPriceAt) / 1000);
   el.textContent = t('chartUpdated').replace('{s}', String(s)) + ' ' + t('chartAutoRefresh');
@@ -972,9 +1119,17 @@ function fetchLivePrice() {
 
 function startPricePolling() {
   stopPricePolling();
+  if (!isAutoRefreshEnabled()) { renderStamp(); return; }
   fetchLivePrice();
   chartState.priceTimer = setInterval(fetchLivePrice, PRICE_POLL_MS);
   chartState.stampTimer = setInterval(renderStamp, 1000);
+}
+
+/* Mulai polling hanya kalau halaman hasil sedang tampil. (Polling soal harga;
+ * updateLastCandle sudah menjaga kalau candle belum ada.) */
+function maybeStartPolling() {
+  if (currentView !== 'result') return;
+  startPricePolling();
 }
 
 function showChartStatus(key) {
@@ -1071,6 +1226,9 @@ function loadChartData() {
     buildChart(candles);
     chartState.status = 'ok';
     if (statusEl) statusEl.hidden = true;
+    /* Chart selesai dimuat selagi pengguna sempat pindah view: lanjutkan
+     * polling kalau halaman hasil sedang tampil. */
+    maybeStartPolling();
   }).catch(function (err) {
     if (seq !== chartState.loadSeq) return;
     chartState.status = 'error';
@@ -1124,7 +1282,8 @@ function initChartSection(r) {
       loadChartData();
     });
   });
-  startPricePolling();
+  /* Polling hanya jalan selagi halaman hasil tampil (lihat maybeStartPolling). */
+  maybeStartPolling();
   loadChartData();
 }
 
@@ -1234,6 +1393,222 @@ function fallbackCopy(text) {
   document.body.removeChild(ta);
 }
 
+/* ---------------- Token trending (GeckoTerminal) ---------------- */
+/* DexScreener TIDAK punya endpoint trending; data trending diambil dari
+ * GeckoTerminal trending_pools (organik, gratis, tanpa key, CORS terbuka).
+ * Timeframe yang tersedia native: 1H / 6H / 24H (2H tidak ada di API mana pun).
+ * Refresh maks 1x/60 detik; berbagi budget GT 30 req/menit dengan chart OHLCV.
+ * Gagal memuat trending tidak pernah merusak tab lain. */
+var TRENDING_TF = { h1: '1H', h6: '6H', h24: '24H' };
+var TRENDING_MIN_MS = 60000;
+var trending = {
+  items: [], page: 1, tf: 'h1', loading: false,
+  lastFetch: 0, autoTimer: null, stampTimer: null, hasMore: true, loadSeq: 0
+};
+window.__trending = trending; /* hook untuk pengujian otomatis */
+
+function trendingStamp() {
+  var el = $('#tokensStamp');
+  if (!el) return;
+  if (!trending.lastFetch) { el.textContent = ''; return; }
+  var s = Math.floor((Date.now() - trending.lastFetch) / 1000);
+  el.textContent = t('tokensUpdated').replace('{s}', String(s));
+}
+
+function startTokensAutoRefresh() {
+  stopTokensAutoRefresh();
+  trending.stampTimer = setInterval(trendingStamp, 1000);
+  trending.autoTimer = setInterval(function () {
+    if (currentView === 'tokens') refreshTrending(false);
+  }, TRENDING_MIN_MS);
+}
+function stopTokensAutoRefresh() {
+  if (trending.autoTimer) { clearInterval(trending.autoTimer); trending.autoTimer = null; }
+  if (trending.stampTimer) { clearInterval(trending.stampTimer); trending.stampTimer = null; }
+}
+
+function maybeLoadTrending() {
+  if (trending.items.length === 0) refreshTrending(true);
+  else trendingStamp();
+}
+
+function fetchTrendingPage(page) {
+  return fetchWithTimeout(
+    GT_TRENDING + '?include=base_token,quote_token,dex&page=' + page, FETCH_TIMEOUT_MS
+  ).then(function (res) {
+    if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
+    if (!res.ok) { var e2 = new Error('http'); e2.code = 'http'; e2.status = res.status; throw e2; }
+    return res.json();
+  });
+}
+
+function parseTrending(data) {
+  var tokens = {};
+  var dexes = {};
+  (data.included || []).forEach(function (inc) {
+    if (!inc || typeof inc !== 'object') return;
+    if (inc.type === 'token' && inc.attributes) {
+      tokens[inc.id] = {
+        name: typeof inc.attributes.name === 'string' ? inc.attributes.name : '',
+        symbol: typeof inc.attributes.symbol === 'string' ? inc.attributes.symbol : '',
+        image: typeof inc.attributes.image_url === 'string' ? inc.attributes.image_url : ''
+      };
+    } else if (inc.type === 'dex' && inc.attributes) {
+      dexes[inc.id] = typeof inc.attributes.name === 'string' ? inc.attributes.name : '';
+    }
+  });
+  function num(v) { var n = parseFloat(v); return isFinite(n) ? n : null; }
+  function sub(obj, k) { return (obj && typeof obj === 'object') ? num(obj[k]) : null; }
+  var list = (Array.isArray(data.data) ? data.data : []).map(function (p) {
+    var a = (p && p.attributes) || {};
+    var rel = (p && p.relationships) || {};
+    var baseId = rel.base_token && rel.base_token.data && rel.base_token.data.id;
+    var dexId = rel.dex && rel.dex.data && rel.dex.data.id;
+    var mint = (typeof baseId === 'string' && baseId.indexOf('solana_') === 0) ? baseId.slice(7) : '';
+    var tok = tokens[baseId] || {};
+    var tx = a.transactions || {};
+    return {
+      mint: mint,
+      name: tok.name || (typeof a.name === 'string' ? a.name.split(' / ')[0] : ''),
+      symbol: tok.symbol || '',
+      image: tok.image || '',
+      dex: dexes[dexId] || '',
+      price: num(a.base_token_price_usd),
+      fdv: num(a.fdv_usd),
+      createdAt: a.pool_created_at ? Date.parse(a.pool_created_at) : null,
+      change: { h1: sub(a.price_change_percentage, 'h1'), h6: sub(a.price_change_percentage, 'h6'), h24: sub(a.price_change_percentage, 'h24') },
+      volume: { h1: sub(a.volume_usd, 'h1'), h6: sub(a.volume_usd, 'h6'), h24: sub(a.volume_usd, 'h24') },
+      txns: { h1: tx.h1 || null, h6: tx.h6 || null, h24: tx.h24 || null }
+    };
+  }).filter(function (it) { return it.mint && it.name; });
+  return list;
+}
+
+function trendingRowHtml(it) {
+  var tf = trending.tf;
+  var ch = it.change[tf];
+  var vol = it.volume[tf];
+  var tx = it.txns[tf];
+  var chCls = ch == null ? '' : (ch >= 0 ? 'chg-up' : 'chg-down');
+  var chTxt = ch == null ? '—' : (ch >= 0 ? '+' : '') + fmtPct(ch, 2) + '%';
+  var txTxt = (tx && typeof tx.buys === 'number' && typeof tx.sells === 'number')
+    ? fmtNum(tx.buys) + ' ' + t('tokensBuys') + ' / ' + fmtNum(tx.sells) + ' ' + t('tokensSells') : '—';
+  var icon = it.image
+    ? '<img class="token-icon" src="' + esc(it.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+    : '<span class="token-icon token-icon-fallback" aria-hidden="true">' + esc((it.symbol || it.name || '?').charAt(0)) + '</span>';
+  return '<li class="token-row">' +
+    '<div class="token-main">' + icon +
+      '<div class="token-id"><span class="token-name">' + esc(it.name) + '</span>' +
+      (it.symbol ? ' <span class="token-symbol-sm">' + esc(it.symbol) + '</span>' : '') +
+      '<br><span class="token-mint">' + esc(shortAddr(it.mint)) + '</span></div>' +
+      '<span class="token-change ' + chCls + '">' + esc(chTxt) + '</span>' +
+    '</div>' +
+    '<div class="token-stats">' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensPrice')) + '</span><span class="token-stat-value">$' + (it.price == null ? '—' : esc(fmtPrice(it.price))) + '</span></div>' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensVolume')) + ' ' + TRENDING_TF[tf] + '</span><span class="token-stat-value">' + (vol == null ? '—' : '$' + esc(fmtCompact(vol))) + '</span></div>' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensFdv')) + '</span><span class="token-stat-value">' + (it.fdv == null ? '—' : '$' + esc(fmtCompact(it.fdv))) + '</span></div>' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensTxns')) + ' ' + TRENDING_TF[tf] + '</span><span class="token-stat-value">' + esc(txTxt) + '</span></div>' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensDex')) + '</span><span class="token-stat-value">' + esc(it.dex || '—') + '</span></div>' +
+      '<div class="token-stat"><span class="token-stat-label">' + esc(t('tokensAge')) + '</span><span class="token-stat-value">' + (it.createdAt ? esc(fmtAge(it.createdAt)) : '—') + '</span></div>' +
+    '</div>' +
+    '<button class="btn-primary token-check-btn" type="button" data-mint="' + esc(it.mint) + '">' + esc(t('tokensCheck')) + '</button>' +
+  '</li>';
+}
+
+function renderTrending() {
+  var list = $('#tokensList');
+  if (!list) return;
+  if (trending.items.length === 0) { list.innerHTML = ''; return; }
+  list.innerHTML = '<ul class="token-list">' + trending.items.map(trendingRowHtml).join('') + '</ul>';
+  list.querySelectorAll('.token-check-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
+  });
+  var moreBtn = $('#tokensMoreBtn');
+  if (moreBtn) moreBtn.hidden = !trending.hasMore;
+}
+
+function showTrendingError(code) {
+  var list = $('#tokensList');
+  if (!list) return;
+  if (trending.items.length > 0) {
+    /* Data lama tetap tampil; beri tahu bahwa pembaruan gagal. */
+    var note = $('#tokensErrorNote');
+    if (!note) {
+      note = document.createElement('p');
+      note.id = 'tokensErrorNote';
+      note.className = 'note-warn';
+      list.parentNode.insertBefore(note, list);
+    }
+    note.textContent = t(code === 'rate' ? 'tokensRate' : 'tokensUpdateFailed');
+    return;
+  }
+  list.innerHTML = '<div class="card incomplete-card"><p>' +
+    esc(t(code === 'rate' ? 'tokensRate' : 'tokensError')) + '</p>' +
+    '<button class="btn-ghost" type="button" id="tokensRetryBtn">' + esc(t('retry')) + '</button></div>';
+  var btn = $('#tokensRetryBtn');
+  if (btn) btn.addEventListener('click', function () { refreshTrending(true); });
+}
+
+function refreshTrending(force) {
+  if (trending.loading) return;
+  if (!force && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) { trendingStamp(); return; }
+  trending.loading = true;
+  var list = $('#tokensList');
+  if (trending.items.length === 0 && list) {
+    list.innerHTML = '<div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' + esc(t('tokensLoading')) + '</span></div>';
+  }
+  var seq = ++trending.loadSeq;
+  fetchTrendingPage(1).then(function (data) {
+    if (seq !== trending.loadSeq) return;
+    trending.loading = false;
+    var items = parseTrending(data);
+    trending.items = items;
+    trending.page = 1;
+    trending.hasMore = items.length >= 20;
+    trending.lastFetch = Date.now();
+    var note = $('#tokensErrorNote');
+    if (note) note.remove();
+    trendingStamp();
+    renderTrending();
+  }).catch(function (err) {
+    if (seq !== trending.loadSeq) return;
+    trending.loading = false;
+    showTrendingError(err && err.code ? err.code : 'network');
+  });
+}
+
+function loadMoreTrending() {
+  if (trending.loading || !trending.hasMore) return;
+  trending.loading = true;
+  var btn = $('#tokensMoreBtn');
+  if (btn) btn.disabled = true;
+  fetchTrendingPage(trending.page + 1).then(function (data) {
+    trending.loading = false;
+    if (btn) btn.disabled = false;
+    var items = parseTrending(data);
+    trending.items = trending.items.concat(items);
+    trending.page += 1;
+    trending.hasMore = items.length >= 20;
+    trending.lastFetch = Date.now();
+    trendingStamp();
+    renderTrending();
+  }).catch(function () {
+    trending.loading = false;
+    if (btn) btn.disabled = false;
+    /* Gagal muat halaman tambahan: daftar yang sudah ada tetap tampil. */
+  });
+}
+
+function setTrendingTf(tf) {
+  if (!TRENDING_TF[tf] || tf === trending.tf) return;
+  trending.tf = tf;
+  var row = $('#tokensTfRow');
+  if (row) row.querySelectorAll('.tf-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-ttf') === tf);
+  });
+  renderTrending();
+}
+
 /* ---------------- check flow ---------------- */
 function setCheckingUI(checking) {
   var btn = $('#checkBtn');
@@ -1260,20 +1635,17 @@ function runCheck(mint, opts) {
   holdersExpanded = false; /* tiap cek baru, daftar detail mulai tersembunyi */
   stopChart(); /* hentikan chart & polling hasil sebelumnya */
   input.value = mint;
-  showView('check');
+  goToResult(mint, opts && opts.noPush);
   setCheckingUI(true);
   renderLoading();
 
   fetchReport(mint).then(function (result) {
     lastResult = result;
     setCheckingUI(false);
+    /* Timeframe default dari Setting diterapkan tiap membuka chart baru. */
+    chartState.tf = getDefaultChartTf();
     renderResult(result);
     saveHistory(result);
-    try {
-      var url = new URL(location.href);
-      url.searchParams.set('mint', mint);
-      history.replaceState(null, '', url.toString());
-    } catch (e) { /* ignore */ }
   }).catch(function (err) {
     lastResult = null;
     setCheckingUI(false);
@@ -1327,6 +1699,73 @@ function renderHistory() {
   });
 }
 
+/* ---------------- Setting ---------------- */
+function renderSettings() {
+  var langSeg = $('#langSeg');
+  if (langSeg) langSeg.querySelectorAll('.seg-btn').forEach(function (b) {
+    b.classList.toggle('active', b.getAttribute('data-lang') === lang);
+  });
+  var themeSeg = $('#themeSeg');
+  if (themeSeg) {
+    var cur = document.documentElement.getAttribute('data-theme') || 'light';
+    themeSeg.querySelectorAll('.seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-set-theme') === cur);
+    });
+  }
+  var tfSeg = $('#chartTfSeg');
+  if (tfSeg) {
+    var tf = getDefaultChartTf();
+    tfSeg.querySelectorAll('.seg-btn').forEach(function (b) {
+      b.classList.toggle('active', b.getAttribute('data-ctf') === tf);
+    });
+  }
+  var sw = $('#autoRefreshToggle');
+  if (sw) sw.setAttribute('aria-checked', String(isAutoRefreshEnabled()));
+}
+
+function settingsNote(msgKey) {
+  var note = $('#settingsNote');
+  if (!note) return;
+  note.textContent = t(msgKey);
+  note.hidden = false;
+  setTimeout(function () { note.hidden = true; }, 3000);
+}
+
+/* Hapus riwayat dari Setting memakai konfirmasi dua ketuk. */
+var clearArmed = false;
+var clearTimer = null;
+function armClearHistory(btn) {
+  if (!clearArmed) {
+    clearArmed = true;
+    btn.textContent = t('settingsClearConfirm');
+    clearTimer = setTimeout(function () {
+      clearArmed = false;
+      btn.textContent = t('historyClear');
+    }, 3000);
+    return;
+  }
+  clearTimeout(clearTimer);
+  clearArmed = false;
+  try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
+  renderHistory();
+  btn.textContent = t('historyClear');
+  settingsNote('settingsCleared');
+}
+
+function resetSettings() {
+  try {
+    localStorage.removeItem(CHART_TF_KEY);
+    localStorage.removeItem(AUTO_REFRESH_KEY);
+    localStorage.removeItem(LANG_KEY);
+    localStorage.removeItem(THEME_KEY);
+  } catch (e) { /* ignore */ }
+  lang = 'id';
+  applyTheme('light');
+  applyChartTheme();
+  applyI18n();
+  settingsNote('settingsResetDone');
+}
+
 /* ---------------- examples ---------------- */
 function renderExampleChips() {
   var wrap = $('#exampleChips');
@@ -1351,16 +1790,62 @@ document.addEventListener('DOMContentLoaded', function () {
     btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
   });
 
-  $('#themeToggle').addEventListener('click', function () {
-    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
-    applyTheme(next);
-    applyChartTheme();
+  $('#backBtn').addEventListener('click', function () { goHome(); });
+
+  /* Tombol back browser: kembalikan view sesuai state history. */
+  window.addEventListener('popstate', function (e) {
+    var st = e.state;
+    if (st && st.view === 'result' && st.mint && isValidMint(st.mint)) {
+      if (lastResult && lastResult.mint === st.mint) { showView('result'); }
+      else { runCheck(st.mint, { noPush: true }); }
+    } else {
+      showView('check');
+    }
   });
 
-  $('#langToggle').addEventListener('click', function () {
-    lang = lang === 'id' ? 'en' : 'id';
-    applyI18n();
+  /* Setting: bahasa */
+  $('#langSeg').querySelectorAll('.seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      lang = b.getAttribute('data-lang') === 'en' ? 'en' : 'id';
+      applyI18n();
+    });
   });
+  /* Setting: tema */
+  $('#themeSeg').querySelectorAll('.seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      applyTheme(b.getAttribute('data-set-theme') === 'dark' ? 'dark' : 'light');
+      applyChartTheme();
+      renderSettings();
+    });
+  });
+  /* Setting: timeframe default chart */
+  $('#chartTfSeg').querySelectorAll('.seg-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setStored(CHART_TF_KEY, b.getAttribute('data-ctf'));
+      renderSettings();
+    });
+  });
+  /* Setting: nyala-mati refresh harga live */
+  $('#autoRefreshToggle').addEventListener('click', function () {
+    setStored(AUTO_REFRESH_KEY, isAutoRefreshEnabled() ? '0' : '1');
+    renderSettings();
+    renderStamp();
+    /* Kalau dimatikan selagi polling berjalan, hentikan pollingnya. */
+    if (!isAutoRefreshEnabled()) stopPricePolling();
+    else maybeStartPolling();
+  });
+  /* Setting: hapus riwayat (konfirmasi dua ketuk) + reset */
+  $('#settingsClearHistoryBtn').addEventListener('click', function () {
+    armClearHistory(this);
+  });
+  $('#settingsResetBtn').addEventListener('click', resetSettings);
+
+  /* Token trending: filter timeframe, refresh, muat lebih banyak */
+  $('#tokensTfRow').querySelectorAll('.tf-btn').forEach(function (b) {
+    b.addEventListener('click', function () { setTrendingTf(b.getAttribute('data-ttf')); });
+  });
+  $('#tokensRefreshBtn').addEventListener('click', function () { refreshTrending(true); });
+  $('#tokensMoreBtn').addEventListener('click', loadMoreTrending);
 
   $('#checkBtn').addEventListener('click', function () { runCheck($('#mintInput').value); });
   $('#mintInput').addEventListener('keydown', function (e) {
@@ -1376,8 +1861,6 @@ document.addEventListener('DOMContentLoaded', function () {
   var params = new URLSearchParams(location.search);
   var deepMint = params.get('mint');
   if (deepMint && isValidMint(deepMint.trim())) {
-    runCheck(deepMint.trim());
-  } else {
-    renderEmptyHint();
+    runCheck(deepMint.trim(), { noPush: true });
   }
 });
