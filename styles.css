@@ -474,3 +474,29 @@ body {
   .donut-wrap { flex-direction: column; align-items: center; gap: 16px; }
   .donut-legend { width: 100%; }
 }
+
+/* ---------- Fase 4: chart harga live ---------- */
+.price-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 4px 0 12px; }
+.live-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--good); flex: 0 0 auto; align-self: center; }
+.live-price { font-size: 30px; font-weight: 800; letter-spacing: -.5px; }
+.stamp { color: var(--muted); font-size: 13px; }
+.tf-row { display: flex; gap: 8px; margin-bottom: 12px; }
+.tf-btn {
+  padding: 7px 16px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--text);
+  font: inherit; font-size: 13px; font-weight: 700;
+  cursor: pointer;
+}
+.tf-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tf-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.chart-wrap { position: relative; }
+#priceChart { width: 100%; height: 360px; border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
+.chart-status { padding: 24px 16px; text-align: center; color: var(--muted); }
+.chart-status p { margin: 0 0 12px; }
+.chart-source { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+
+@media (max-width: 560px) {
+  #priceChart { height: 300px; }
+  .live-price { font-size: 26px; }
+}

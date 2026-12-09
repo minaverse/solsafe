@@ -1,6 +1,6 @@
-/* SolSafe — Fase 1 + Fase 2
- * Client-side, tanpa backend. Data dari RugCheck API dan DexScreener API
- * (keduanya gratis, tanpa key).
+/* SolSafe — Fase 1 + Fase 2 + Fase 4 (chart harga live)
+ * Client-side, tanpa backend. Data dari RugCheck API, DexScreener API, dan
+ * GeckoTerminal API (ketiganya gratis, tanpa key).
  * ATURAN KERAS: kalau data KRITIS RugCheck gagal / timeout / tidak lengkap ->
  * tampilkan "Data tidak lengkap", JANGAN PERNAH menampilkan verdict hijau dari
  * data setengah jadi. DexScreener bersifat opsional per bagian: kalau gagal,
@@ -38,6 +38,18 @@
  *       fdv (number|null), liquidity: {usd}, volume: {h24},
  *       pairCreatedAt (ms epoch|null) }
  *   Pair utama = pair dengan liquidity.usd terbesar.
+ *   GET /tokens/v1/solana/{mint} -> ARRAY token, tiap item { priceUsd }
+ *     (dipakai polling harga live 30 detik di Fase 4).
+ *
+ * Bentuk respons GeckoTerminal OHLCV (diverifikasi live 2026-12-10, CORS
+ * browser terbuka):
+ *   GET /networks/solana/pools/{poolAddress}/ohlcv/{timeframe}?aggregate={n}&limit=168&currency=usd
+ *     timeframe: hour | day; aggregate: 1 (1H), 4 (4H), 1 (1D)
+ *     -> {data: {attributes: {ohlcv_list: [[ts, open, high, low, close, volume], ...]}}}
+ *     (daftar terbaru dulu; diurutkan menaik sebelum di-render). Limit gratis
+ *     ~30 req/menit — polling harga hanya ke DexScreener, bukan ke sini.
+ *   Library chart: TradingView Lightweight Charts v4.2.3, di-vendor di
+ *   lib/lightweight-charts.standalone.production.js (tanpa CDN saat runtime).
  */
 'use strict';
 
@@ -183,10 +195,22 @@ var I18N = {
     dex: 'DEX',
     pairAge: 'Umur pair',
     viewPair: 'Lihat pair di DexScreener',
+    chartTitle: 'Grafik harga',
+    chartWhy: 'Pergerakan harga dari pool DEX terbesar token ini. Data candle dari GeckoTerminal, harga live dari DexScreener.',
+    chartUpdated: 'diperbarui {s} detik lalu',
+    chartAutoRefresh: '· refresh otomatis tiap 30 detik',
+    chartUnavailable: 'Chart tidak tersedia untuk token ini — token belum punya pool di DEX.',
+    chartError: 'Grafik gagal dimuat. Periksa koneksi internetmu, lalu coba lagi.',
+    chartRate: 'Terlalu banyak permintaan ke GeckoTerminal. Tunggu sebentar, lalu coba lagi.',
+    chartLibError: 'Library chart gagal dimuat. Coba muat ulang halaman.',
+    chartLoading: 'Memuat grafik…',
+    chartSource: 'Sumber data chart: GeckoTerminal (gratis, tanpa API key).',
+    howtoSecChart: 'Grafik harga',
+    howtoSecChartBody: 'Grafik candle dari pool DEX terbesar token ini, dengan harga live yang diperbarui tiap 30 detik. Ganti timeframe dengan tombol 1H, 4H, atau 1D. Token tanpa pool tidak punya grafik.',
     linksTitle: 'Tautan keluar',
     linksWhy: 'Verifikasi sendiri di sumber aslinya.',
     disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
-    footerSource: 'Data: RugCheck & DexScreener API (gratis, tanpa API key).',
+    footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal API (gratis, tanpa API key).',
     emptyHint: 'Tempel alamat mint di atas, atau coba salah satu contoh token.',
     tokenLabel: 'Token'
   },
@@ -310,10 +334,22 @@ var I18N = {
     dex: 'DEX',
     pairAge: 'Pair age',
     viewPair: 'View pair on DexScreener',
+    chartTitle: 'Price chart',
+    chartWhy: 'Price movement from this token’s largest DEX pool. Candle data from GeckoTerminal, live price from DexScreener.',
+    chartUpdated: 'updated {s}s ago',
+    chartAutoRefresh: '· auto-refresh every 30 seconds',
+    chartUnavailable: 'Chart not available for this token — it has no DEX pool yet.',
+    chartError: 'The chart failed to load. Check your connection, then try again.',
+    chartRate: 'Too many requests to GeckoTerminal. Wait a moment, then try again.',
+    chartLibError: 'The chart library failed to load. Try reloading the page.',
+    chartLoading: 'Loading chart…',
+    chartSource: 'Chart data: GeckoTerminal (free, no API key).',
+    howtoSecChart: 'Price chart',
+    howtoSecChartBody: 'A candle chart from this token’s largest DEX pool, with a live price updated every 30 seconds. Switch timeframes with the 1H, 4H, or 1D buttons. Tokens without a pool have no chart.',
     linksTitle: 'External links',
     linksWhy: 'Verify it yourself at the original sources.',
     disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
-    footerSource: 'Data: RugCheck & DexScreener APIs (free, no API key).',
+    footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal APIs (free, no API key).',
     emptyHint: 'Paste a mint address above, or try one of the example tokens.',
     tokenLabel: 'Token'
   }
@@ -458,6 +494,15 @@ function showView(name) {
   document.querySelectorAll('.view').forEach(function (v) {
     v.hidden = v.id !== 'view-' + name;
   });
+  /* Polling harga hanya berjalan selagi hasil cek tampil. */
+  if (name === 'check') {
+    if (chartState.chart) {
+      onChartResize();
+      startPricePolling();
+    }
+  } else {
+    stopPricePolling();
+  }
 }
 
 /* ---------------- RugCheck API ---------------- */
@@ -603,12 +648,14 @@ function fetchReport(mint) {
 
 /* ---------------- rendering ---------------- */
 function renderEmptyHint() {
+  stopChart();
   var area = $('#resultArea');
   area.dataset.state = 'empty';
   area.innerHTML = '<div class="card"><p class="empty-hint">' + esc(t('emptyHint')) + '</p></div>';
 }
 
 function renderLoading() {
+  stopChart();
   var area = $('#resultArea');
   area.dataset.state = 'loading';
   area.innerHTML =
@@ -617,6 +664,7 @@ function renderLoading() {
 }
 
 function renderIncomplete(reasonCode) {
+  stopChart();
   var area = $('#resultArea');
   area.dataset.state = 'incomplete';
   var reasonKey = reasonCode === 'network' ? 'errNetwork'
@@ -806,6 +854,280 @@ function linksSection(r) {
     }).join('') + '</div></div>';
 }
 
+/* ---------------- chart harga live + candle (Fase 4) ---------------- */
+/* Data candle: GeckoTerminal OHLCV (gratis, tanpa key, CORS terbuka).
+ * Harga live: DexScreener /tokens/v1/solana/{mint} tiap 30 detik; candle
+ * terakhir diperbarui dari harga itu. Polling berhenti saat cek baru,
+ * hasil gagal, atau pengguna meninggalkan halaman cek.
+ * Chart TIDAK PERNAH memengaruhi verdict: gagal -> pesan + tombol coba lagi,
+ * sisa app tetap berfungsi. Token tanpa pool -> "chart tidak tersedia". */
+var GT_BASE = 'https://api.geckoterminal.com/api/v2/networks/solana/pools';
+var CHART_TF = {
+  '1h': { tf: 'hour', agg: 1, bucket: 3600, label: '1H' },
+  '4h': { tf: 'hour', agg: 4, bucket: 14400, label: '4H' },
+  '1d': { tf: 'day', agg: 1, bucket: 86400, label: '1D' }
+};
+var PRICE_POLL_MS = 30000;
+var chartState = {
+  mint: '', pool: '', tf: '1h',
+  chart: null, candleSeries: null, volSeries: null,
+  candles: [], lastPriceAt: 0,
+  priceTimer: null, stampTimer: null, resizeBound: false, loadSeq: 0,
+  status: 'idle', /* idle | loading | ok | error | unavailable | nolib */
+  fetches: 0, ticks: 0, errors: 0
+};
+window.__chart = chartState; /* hook untuk pengujian otomatis */
+
+function chartColors() {
+  var dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return dark
+    ? { bg: '#14161f', text: '#9aa1b5', grid: '#1e2231', border: '#262b3a' }
+    : { bg: '#ffffff', text: '#334155', grid: '#eef2f7', border: '#cbd5e1' };
+}
+
+function onChartResize() {
+  var el = $('#priceChart');
+  if (chartState.chart && el && el.clientWidth) {
+    chartState.chart.applyOptions({ width: el.clientWidth });
+  }
+}
+
+function applyChartTheme() {
+  if (!chartState.chart) return;
+  var c = chartColors();
+  chartState.chart.applyOptions({
+    layout: { background: { color: c.bg }, textColor: c.text },
+    grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+    rightPriceScale: { borderColor: c.border },
+    timeScale: { borderColor: c.border }
+  });
+}
+
+function stopPricePolling() {
+  if (chartState.priceTimer) { clearInterval(chartState.priceTimer); chartState.priceTimer = null; }
+  if (chartState.stampTimer) { clearInterval(chartState.stampTimer); chartState.stampTimer = null; }
+}
+
+function stopChart() {
+  stopPricePolling();
+  if (chartState.chart) { try { chartState.chart.remove(); } catch (e) { /* ignore */ } }
+  chartState.chart = null; chartState.candleSeries = null; chartState.volSeries = null;
+  chartState.candles = []; chartState.status = 'idle';
+  if (chartState.resizeBound) { window.removeEventListener('resize', onChartResize); chartState.resizeBound = false; }
+}
+
+function renderStamp() {
+  var el = $('#priceStamp');
+  if (!el) return;
+  if (!chartState.lastPriceAt) { el.textContent = t('chartLoading'); return; }
+  var s = Math.floor((Date.now() - chartState.lastPriceAt) / 1000);
+  el.textContent = t('chartUpdated').replace('{s}', String(s)) + ' ' + t('chartAutoRefresh');
+}
+
+function updateLastCandle(price) {
+  if (!chartState.candleSeries || chartState.candles.length === 0) return;
+  var cfg = CHART_TF[chartState.tf];
+  var bucket = Math.floor(Date.now() / 1000 / cfg.bucket) * cfg.bucket;
+  var last = chartState.candles[chartState.candles.length - 1];
+  if (last.time === bucket) {
+    last.close = price;
+    last.high = Math.max(last.high, price);
+    last.low = Math.min(last.low, price);
+    chartState.candleSeries.update(last);
+  } else if (last.time < bucket) {
+    var nc = { time: bucket, open: last.close, high: price, low: price, close: price, volume: 0 };
+    chartState.candles.push(nc);
+    chartState.candleSeries.update(nc);
+    if (chartState.volSeries) {
+      chartState.volSeries.update({
+        time: bucket, value: 0,
+        color: price >= last.close ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.35)'
+      });
+    }
+  }
+}
+
+function fetchLivePrice() {
+  if (!chartState.mint) return;
+  chartState.ticks += 1;
+  fetchWithTimeout(DX_BASE + '/tokens/v1/solana/' + chartState.mint, 15000)
+    .then(function (res) { if (!res.ok) return null; return res.json(); })
+    .then(function (data) {
+      var p = data && data[0] && data[0].priceUsd;
+      if (p == null) return;
+      var price = parseFloat(p);
+      if (!isFinite(price) || price <= 0) return;
+      var el = $('#livePrice');
+      if (el) el.textContent = '$' + fmtPrice(price);
+      chartState.lastPriceAt = Date.now();
+      chartState.fetches += 1;
+      renderStamp();
+      updateLastCandle(price);
+    })
+    .catch(function () {
+      chartState.errors += 1;
+      /* Harga lama tetap tampil; stempel terus berjalan. */
+    });
+}
+
+function startPricePolling() {
+  stopPricePolling();
+  fetchLivePrice();
+  chartState.priceTimer = setInterval(fetchLivePrice, PRICE_POLL_MS);
+  chartState.stampTimer = setInterval(renderStamp, 1000);
+}
+
+function showChartStatus(key) {
+  var statusEl = $('#chartStatus');
+  if (!statusEl) return;
+  /* Belum ada chart yang berhasil di-render -> sembunyikan bingkai kosong
+   * supaya pesan error tampil langsung di bawah tombol timeframe. */
+  var chartEl = $('#priceChart');
+  if (chartEl && !chartState.chart) chartEl.style.display = 'none';
+  statusEl.hidden = false;
+  statusEl.innerHTML = '<p>' + esc(t(key)) + '</p>' +
+    '<button class="btn-ghost" type="button" id="chartRetryBtn">' + esc(t('retry')) + '</button>';
+  var btn = $('#chartRetryBtn');
+  if (btn) btn.addEventListener('click', function () { loadChartData(); });
+}
+
+function buildChart(candles) {
+  var el = $('#priceChart');
+  if (!el || !window.LightweightCharts) return;
+  el.style.display = '';
+  if (chartState.chart) { try { chartState.chart.remove(); } catch (e) { /* ignore */ } chartState.chart = null; }
+  var c = chartColors();
+  var chart = LightweightCharts.createChart(el, {
+    width: el.clientWidth || 600,
+    height: 360,
+    layout: { background: { color: c.bg }, textColor: c.text, fontSize: 12 },
+    grid: { vertLines: { color: c.grid }, horzLines: { color: c.grid } },
+    rightPriceScale: { borderColor: c.border },
+    timeScale: { borderColor: c.border, timeVisible: true }
+  });
+  /* Presisi label harga menyesuaikan besaran harga: token murah seperti BONK
+   * (~$0,0000019) butuh banyak desimal, kalau tidak label sumbu-y hanya
+   * menampilkan "0.00". */
+  var maxP = Math.max.apply(null, candles.map(function (cc) { return cc.high; }));
+  var precision = Math.max(2, Math.min(12, -Math.floor(Math.log10(maxP)) + 3));
+  var series = chart.addCandlestickSeries({
+    upColor: '#16a34a', downColor: '#dc2626',
+    wickUpColor: '#16a34a', wickDownColor: '#dc2626', borderVisible: false,
+    priceFormat: { type: 'price', precision: precision, minMove: Math.pow(10, -precision) }
+  });
+  series.setData(candles);
+  var vol = chart.addHistogramSeries({
+    priceFormat: { type: 'volume' }, priceScaleId: 'vol',
+    lastValueVisible: false, priceLineVisible: false
+  });
+  chart.priceScale('vol').applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
+  vol.setData(candles.map(function (cc) {
+    return { time: cc.time, value: cc.volume, color: cc.close >= cc.open ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.35)' };
+  }));
+  chart.timeScale().fitContent();
+  chartState.chart = chart;
+  chartState.candleSeries = series;
+  chartState.volSeries = vol;
+  if (!chartState.resizeBound) {
+    window.addEventListener('resize', onChartResize);
+    chartState.resizeBound = true;
+  }
+}
+
+function loadChartData() {
+  var cfg = CHART_TF[chartState.tf];
+  var statusEl = $('#chartStatus');
+  if (!window.LightweightCharts) {
+    chartState.status = 'nolib';
+    showChartStatus('chartLibError');
+    return;
+  }
+  chartState.status = 'loading';
+  var chartEl = $('#priceChart');
+  if (chartEl && !chartState.chart) chartEl.style.display = 'none';
+  if (statusEl) {
+    statusEl.hidden = false;
+    statusEl.innerHTML = '<span class="spinner" aria-hidden="true"></span> ' + esc(t('chartLoading'));
+  }
+  var seq = ++chartState.loadSeq;
+  fetchWithTimeout(
+    GT_BASE + '/' + chartState.pool + '/ohlcv/' + cfg.tf + '?aggregate=' + cfg.agg + '&limit=168&currency=usd',
+    FETCH_TIMEOUT_MS
+  ).then(function (res) {
+    if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
+    if (!res.ok) { var e2 = new Error('http'); e2.code = 'http'; e2.status = res.status; throw e2; }
+    return res.json();
+  }).then(function (data) {
+    if (seq !== chartState.loadSeq) return; /* respons lama dari timeframe sebelumnya */
+    var list = data && data.data && data.data.attributes && data.data.attributes.ohlcv_list;
+    if (!Array.isArray(list) || list.length === 0) { var e3 = new Error('empty'); e3.code = 'empty'; throw e3; }
+    var candles = list.map(function (cc) {
+      return { time: cc[0], open: cc[1], high: cc[2], low: cc[3], close: cc[4], volume: cc[5] || 0 };
+    }).filter(function (cc) {
+      return [cc.open, cc.high, cc.low, cc.close].every(function (v) { return typeof v === 'number' && isFinite(v) && v > 0; });
+    }).sort(function (a, b) { return a.time - b.time; });
+    if (candles.length === 0) { var e4 = new Error('empty'); e4.code = 'empty'; throw e4; }
+    chartState.candles = candles;
+    buildChart(candles);
+    chartState.status = 'ok';
+    if (statusEl) statusEl.hidden = true;
+  }).catch(function (err) {
+    if (seq !== chartState.loadSeq) return;
+    chartState.status = 'error';
+    chartState.errors += 1;
+    showChartStatus(err && err.code === 'rate' ? 'chartRate' : 'chartError');
+  });
+}
+
+function chartSection(r) {
+  var html = '<div class="report-section" id="chartSection"><h3>' + esc(t('chartTitle')) + '</h3>' +
+    '<p class="why">' + esc(t('chartWhy')) + '</p>';
+  if (!r.market || !r.market.pairAddress) {
+    html += '<div class="section-empty">' + esc(t('chartUnavailable')) + '</div></div>';
+    return html;
+  }
+  var price = (r.market.priceUsd != null) ? '$' + fmtPrice(r.market.priceUsd) : '—';
+  html += '<div class="price-head">' +
+      '<span class="live-dot" aria-hidden="true"></span>' +
+      '<span class="live-price" id="livePrice">' + esc(price) + '</span>' +
+      '<span class="stamp" id="priceStamp"></span>' +
+    '</div>' +
+    '<div class="tf-row" id="tfRow" role="group" aria-label="Timeframe">' +
+      Object.keys(CHART_TF).map(function (k) {
+        return '<button type="button" class="tf-btn' + (k === chartState.tf ? ' active' : '') + '" data-tf="' + k + '">' + CHART_TF[k].label + '</button>';
+      }).join('') +
+    '</div>' +
+    '<div class="chart-wrap" id="chartWrap"><div id="priceChart"></div>' +
+      '<div class="chart-status" id="chartStatus" hidden></div></div>' +
+    '<p class="chart-source">' + esc(t('chartSource')) + '</p>' +
+    '</div>';
+  return html;
+}
+
+function initChartSection(r) {
+  stopChart(); /* hentikan chart & polling lama sebelum membangun yang baru */
+  var section = $('#chartSection');
+  if (!section) return;
+  if (!r.market || !r.market.pairAddress) { chartState.status = 'unavailable'; return; }
+  chartState.mint = r.mint;
+  chartState.pool = r.market.pairAddress;
+  chartState.status = 'loading';
+  chartState.lastPriceAt = Date.now();
+  renderStamp();
+  var tfRow = $('#tfRow');
+  if (tfRow) tfRow.querySelectorAll('.tf-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var tf = btn.getAttribute('data-tf');
+      if (tf === chartState.tf || !CHART_TF[tf]) return;
+      chartState.tf = tf;
+      tfRow.querySelectorAll('.tf-btn').forEach(function (b) { b.classList.toggle('active', b === btn); });
+      loadChartData();
+    });
+  });
+  startPricePolling();
+  loadChartData();
+}
+
 function renderResult(r) {
   var area = $('#resultArea');
   area.dataset.state = 'done';
@@ -877,6 +1199,7 @@ function renderResult(r) {
       holdersSection(r) +
       liquiditySection(r) +
       marketSection(r) +
+      chartSection(r) +
       linksSection(r) +
     '</div>';
 
@@ -897,6 +1220,8 @@ function renderResult(r) {
     holdersToggle.textContent = holdersExpanded ? t('showLess') : t('showMore');
     holdersToggle.setAttribute('aria-expanded', String(holdersExpanded));
   });
+
+  initChartSection(r);
 }
 
 function fallbackCopy(text) {
@@ -933,6 +1258,7 @@ function runCheck(mint, opts) {
 
   lastMint = mint;
   holdersExpanded = false; /* tiap cek baru, daftar detail mulai tersembunyi */
+  stopChart(); /* hentikan chart & polling hasil sebelumnya */
   input.value = mint;
   showView('check');
   setCheckingUI(true);
@@ -1028,6 +1354,7 @@ document.addEventListener('DOMContentLoaded', function () {
   $('#themeToggle').addEventListener('click', function () {
     var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
     applyTheme(next);
+    applyChartTheme();
   });
 
   $('#langToggle').addEventListener('click', function () {

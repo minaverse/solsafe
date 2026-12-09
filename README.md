@@ -14,6 +14,7 @@ Live: https://minaverse.github.io/solsafe/
 - **Holder distribution** — donut chart of the top holders, with the full top-10 list behind a "Show more" button.
 - **Liquidity** — locked/burned liquidity percentage, detected lockers (Raydium, Jupiter Lock, …), and total pool liquidity.
 - **Market data** — price, market cap, FDV, 24h volume, main pair, and pair age from DexScreener.
+- **Live price & price chart** — candle chart (1H / 4H / 1D) from GeckoTerminal with a live price that refreshes every 30 seconds. Tokens without a DEX pool show "chart not available" instead.
 - **Bilingual UI** — Indonesian and English, with a toggle (default: Indonesian).
 - **Light & dark mode** — with a toggle, saved on your device.
 - **Shareable results** — every check is reflected in the URL (`?mint=…`).
@@ -30,7 +31,8 @@ Live: https://minaverse.github.io/solsafe/
 | Source | Used for | Key needed |
 | --- | --- | --- |
 | [RugCheck API](https://api.rugcheck.xyz) | Risk score, risks, authorities, holders, locked liquidity | No |
-| [DexScreener API](https://api.dexscreener.com) | Price, market cap, FDV, volume, pairs | No |
+| [DexScreener API](https://api.dexscreener.com) | Price, market cap, FDV, volume, pairs, live price | No |
+| [GeckoTerminal API](https://api.geckoterminal.com) | Price-chart candles (OHLCV) | No |
 
 All data is fetched directly from your browser. There is no backend, no account, no wallet connection, and no API key.
 
@@ -40,7 +42,8 @@ If an API fails, times out, or returns incomplete data, SolSafe shows "Incomplet
 
 ## Tech
 
-- HTML + CSS + vanilla JavaScript — no framework, no build step, no dependencies.
+- HTML + CSS + vanilla JavaScript — no framework, no build step.
+- Chart library: [TradingView Lightweight Charts v4.2.3](https://github.com/tradingview/lightweight-charts) (Apache 2.0), vendored in `lib/` — no CDN dependency at runtime.
 - Hosted free on GitHub Pages.
 
 To run locally, serve the folder with any static server, for example:
@@ -53,7 +56,7 @@ then open http://localhost:8000/
 
 ## Disclaimer
 
-SolSafe only shows public data from RugCheck and DexScreener as an early screening layer. Scores can change over time and do not guarantee that a token is safe. This is not financial advice — always do your own research.
+SolSafe only shows public data from RugCheck, DexScreener, and GeckoTerminal as an early screening layer. Scores can change over time and do not guarantee that a token is safe. This is not financial advice — always do your own research.
 
 ## License
 
