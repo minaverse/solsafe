@@ -1,0 +1,1003 @@
+/* SolSafe — Fase 1 + Fase 2
+ * Client-side, tanpa backend. Data dari RugCheck API dan DexScreener API
+ * (keduanya gratis, tanpa key).
+ * ATURAN KERAS: kalau data KRITIS RugCheck gagal / timeout / tidak lengkap ->
+ * tampilkan "Data tidak lengkap", JANGAN PERNAH menampilkan verdict hijau dari
+ * data setengah jadi. DexScreener bersifat opsional per bagian: kalau gagal,
+ * bagian Data Pasar menampilkan "data tidak tersedia" sementara verdict
+ * RugCheck (yang datanya lengkap) tetap tampil — verdict tidak pernah
+ * diturunkan dari DexScreener.
+ *
+ * Bentuk respons RugCheck (diverifikasi live 2026-12-10):
+ *   GET /v1/tokens/{mint}/report/summary ->
+ *     { tokenProgram, tokenType, risks: [{name, value, description, score, level}],
+ *       score (mentah, aditif, makin tinggi makin berisiko),
+ *       score_normalised (0-100, makin tinggi makin berisiko), lpLockedPct }
+ *   GET /v1/tokens/{mint}/report ->
+ *     { ..., score, score_normalised, risks,
+ *       mintAuthority (null = dicabut, string = masih aktif),
+ *       freezeAuthority (null = dicabut, string = masih aktif),
+ *       tokenMeta: { name, symbol, uri, mutable, updateAuthority },
+ *       topHolders: [{address, owner, pct, uiAmount, insider}] (null untuk
+ *         token tanpa data holder, mis. Wrapped SOL),
+ *       totalHolders (number, 0 kalau tidak ada data),
+ *       lockers: {addr: {programID, tokenAccount, owner, uri}},
+ *       knownAccounts: {addr: {name, type}},
+ *       markets: [...] (null kalau tidak ada market),
+ *       totalMarketLiquidity (number) }
+ *   Endpoint GET /v1/tokens/{mint}/lockers BUTUH PAKET BERBAYAR (401) — JANGAN
+ *   dipakai. Data locker diambil dari field `lockers` di full report.
+ *   Error: HTTP 400 + {"error": "..."} untuk mint yang tidak valid / tidak ada laporan.
+ * Level dari skor mentah (RugCheck): Good 0-999, Warning 1000-4999, Danger 5000+.
+ *
+ * Bentuk respons DexScreener (diverifikasi live 2026-12-10):
+ *   GET /token-pairs/v1/solana/{mint} -> ARRAY (bukan {pairs:[...]}), maks 30
+ *     pair; [] kalau token belum punya pool. Tiap pair:
+ *     { dexId, pairAddress, url, baseToken: {symbol}, quoteToken: {symbol},
+ *       priceUsd (string, bisa null), marketCap (number|null),
+ *       fdv (number|null), liquidity: {usd}, volume: {h24},
+ *       pairCreatedAt (ms epoch|null) }
+ *   Pair utama = pair dengan liquidity.usd terbesar.
+ */
+'use strict';
+
+var API_BASE = 'https://api.rugcheck.xyz/v1/tokens';
+var DX_BASE = 'https://api.dexscreener.com';
+var FETCH_TIMEOUT_MS = 25000;
+/* Nama program locker yang dikenal; program lain ditampilkan sebagai ID singkat. */
+var LOCKER_PROGRAMS = {
+  '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8': 'Raydium',
+  'LocpQgucEQHbqNABEYvBvwoxCPsSbG91A1QaQhQQqjn': 'Jupiter Lock'
+};
+var HISTORY_KEY = 'solsafe-history';
+var HISTORY_MAX = 10;
+var LANG_KEY = 'solsafe-lang';
+var THEME_KEY = 'solsafe-theme';
+var BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
+
+var EXAMPLES = [
+  { name: 'Wrapped SOL', symbol: 'SOL', mint: 'So11111111111111111111111111111111111111112' },
+  { name: 'Bonk', symbol: 'BONK', mint: 'DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263' },
+  { name: 'Jupiter', symbol: 'JUP', mint: 'JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN' }
+];
+
+/* ---------------- i18n ---------------- */
+var I18N = {
+  id: {
+    appTagline: 'Cek keamanan token Solana sebelum beli',
+    navCheck: 'Cek Token',
+    navHistory: 'Riwayat',
+    navExamples: 'Contoh Token',
+    checkTitle: 'Cek Token',
+    checkSub: 'Tempel alamat mint token Solana, lihat skor risikonya dalam hitungan detik.',
+    inputLabel: 'Alamat mint token',
+    checkBtn: 'Cek Keamanan',
+    checking: 'Memeriksa…',
+    invalidFormat: 'Alamat mint tidak valid. Harus 32–44 karakter base58 (tanpa 0, O, I, l).',
+    examplesTitle: 'Coba dengan contoh:',
+    resultTitle: 'Hasil Pemeriksaan',
+    scoreLabel: 'Skor risiko',
+    scoreHint: '0 = risiko terendah, 100 = risiko tertinggi (RugCheck).',
+    rawScore: 'Skor mentah RugCheck',
+    levelGood: 'Aman',
+    levelWarn: 'Hati-hati',
+    levelDanger: 'Berbahaya',
+    levelIncomplete: 'Data tidak lengkap',
+    risksTitle: 'Risiko terdeteksi',
+    risksWhy: 'Sinyal yang ditemukan RugCheck dari data on-chain token ini.',
+    noRisks: 'Tidak ada risiko terdeteksi oleh RugCheck.',
+    riskWarn: 'Peringatan',
+    riskDanger: 'Bahaya',
+    authTitle: 'Otoritas token',
+    authWhy: 'Otoritas menentukan apa yang masih bisa dilakukan pembuat token terhadap token ini.',
+    mintAuth: 'Mint authority',
+    freezeAuth: 'Freeze authority',
+    revoked: 'Dicabut',
+    active: 'Masih aktif',
+    mintAuthWhy: 'Kalau masih aktif, pembuat token bisa mencetak token baru kapan saja.',
+    freezeAuthWhy: 'Kalau masih aktif, pembuat token bisa membekukan token di wallet siapa pun.',
+    incompleteTitle: 'Data tidak lengkap — cek manual',
+    incompleteBody: 'Laporan tidak bisa dibuat karena data dari RugCheck tidak lengkap atau permintaannya gagal. Jangan anggap token ini aman.',
+    retry: 'Coba lagi',
+    errNetwork: 'Tidak bisa terhubung ke RugCheck. Periksa koneksi internetmu, lalu coba lagi.',
+    errNotFound: 'RugCheck tidak bisa membuat laporan untuk alamat ini. Token mungkin belum terdaftar atau tidak ada.',
+    errRate: 'Terlalu banyak permintaan ke RugCheck. Tunggu sebentar, lalu coba lagi.',
+    errIncomplete: 'Respons RugCheck tidak berisi data yang dibutuhkan.',
+    copyLink: 'Salin tautan hasil',
+    copied: 'Tautan disalin',
+    historyTitle: 'Riwayat pengecekan',
+    historySub: '10 pengecekan terakhir, tersimpan di perangkat ini saja.',
+    historyEmpty: 'Belum ada pengecekan. Riwayat tersimpan di perangkat ini saja.',
+    historyClear: 'Hapus riwayat',
+    examplesViewTitle: 'Contoh token',
+    examplesViewSub: 'Klik salah satu untuk langsung memeriksa.',
+    checkExample: 'Cek token ini',
+    holdersTitle: 'Sebaran holder',
+    holdersWhy: 'Kalau suplai menumpuk di segelintir wallet, penjualan serentak dari mereka bisa menjatuhkan harga dengan tajam.',
+    holdersEmpty: 'RugCheck tidak menyediakan data holder untuk token ini.',
+    holdersTotal: 'Total holder: {n}',
+    top10Share: 'Top 10 menguasai {p}% suplai',
+    holdersConcentrated: 'Konsentrasi tinggi: top 10 holder menguasai lebih dari separuh suplai.',
+    showMore: 'Lihat selengkapnya',
+    showLess: 'Lihat lebih sedikit',
+    holdersRest: 'Sisa suplai',
+    holdersTop10Center: 'Top 10 menguasai',
+    holdersGroup6to10: 'Holder 6–10',
+    insiderTag: 'Insider',
+    liquidityTitle: 'Liquidity',
+    liquidityWhy: 'Liquidity yang terkunci atau dibakar tidak bisa ditarik pembuat token, jadi risiko rug pull lewat penarikan liquidity lebih kecil.',
+    liquidityEmpty: 'Belum ada pool / data liquidity tidak tersedia untuk token ini.',
+    lockedPct: 'Liquidity terkunci',
+    totalLiq: 'Total likuiditas',
+    lockersCount: 'Locker terdeteksi',
+    viewLocker: 'Lihat locker',
+    moreLockers: '+{n} locker lainnya',
+    marketTitle: 'Data pasar',
+    marketWhy: 'Harga, market cap, dan volume dari pool DEX terbesar token ini (DexScreener).',
+    marketEmpty: 'Belum ada pool di DEX — data pasar tidak tersedia untuk token ini.',
+    price: 'Harga',
+    marketCap: 'Market cap',
+    fdv: 'FDV',
+    volume24h: 'Volume 24 jam',
+    pairLiq: 'Likuiditas pair',
+    dex: 'DEX',
+    pairAge: 'Umur pair',
+    viewPair: 'Lihat pair di DexScreener',
+    linksTitle: 'Tautan keluar',
+    linksWhy: 'Verifikasi sendiri di sumber aslinya.',
+    disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
+    footerSource: 'Data: RugCheck & DexScreener API (gratis, tanpa API key).',
+    emptyHint: 'Tempel alamat mint di atas, atau coba salah satu contoh token.',
+    tokenLabel: 'Token'
+  },
+  en: {
+    appTagline: 'Check a Solana token’s safety before you buy',
+    navCheck: 'Check Token',
+    navHistory: 'History',
+    navExamples: 'Examples',
+    checkTitle: 'Check a Token',
+    checkSub: 'Paste a Solana token mint address and see its risk score in seconds.',
+    inputLabel: 'Token mint address',
+    checkBtn: 'Check Safety',
+    checking: 'Checking…',
+    invalidFormat: 'Invalid mint address. Must be 32–44 base58 characters (no 0, O, I, l).',
+    examplesTitle: 'Try an example:',
+    resultTitle: 'Check Result',
+    scoreLabel: 'Risk score',
+    scoreHint: '0 = lowest risk, 100 = highest risk (RugCheck).',
+    rawScore: 'Raw RugCheck score',
+    levelGood: 'Low risk',
+    levelWarn: 'Caution',
+    levelDanger: 'High risk',
+    levelIncomplete: 'Incomplete data',
+    risksTitle: 'Detected risks',
+    risksWhy: 'Signals RugCheck found in this token’s on-chain data.',
+    noRisks: 'No risks detected by RugCheck.',
+    riskWarn: 'Warning',
+    riskDanger: 'Danger',
+    authTitle: 'Token authorities',
+    authWhy: 'Authorities decide what the token creator can still do to this token.',
+    mintAuth: 'Mint authority',
+    freezeAuth: 'Freeze authority',
+    revoked: 'Revoked',
+    active: 'Still active',
+    mintAuthWhy: 'If still active, the token creator can mint new tokens at any time.',
+    freezeAuthWhy: 'If still active, the token creator can freeze tokens in anyone’s wallet.',
+    incompleteTitle: 'Incomplete data — check manually',
+    incompleteBody: 'The report could not be built because RugCheck data was incomplete or the request failed. Do not treat this token as safe.',
+    retry: 'Try again',
+    errNetwork: 'Could not reach RugCheck. Check your connection and try again.',
+    errNotFound: 'RugCheck could not build a report for this address. The token may not be listed or may not exist.',
+    errRate: 'Too many requests to RugCheck. Wait a moment, then try again.',
+    errIncomplete: 'The RugCheck response did not contain the data needed.',
+    copyLink: 'Copy result link',
+    copied: 'Link copied',
+    historyTitle: 'Check history',
+    historySub: 'Your last 10 checks, stored on this device only.',
+    historyEmpty: 'No checks yet. History is stored on this device only.',
+    historyClear: 'Clear history',
+    examplesViewTitle: 'Example tokens',
+    examplesViewSub: 'Click one to check it right away.',
+    checkExample: 'Check this token',
+    holdersTitle: 'Holder distribution',
+    holdersWhy: 'If supply is concentrated in a few wallets, a coordinated sell-off by them can crash the price.',
+    holdersEmpty: 'RugCheck has no holder data for this token.',
+    holdersTotal: 'Total holders: {n}',
+    top10Share: 'Top 10 hold {p}% of supply',
+    holdersConcentrated: 'High concentration: the top 10 holders control more than half of the supply.',
+    showMore: 'Show more',
+    showLess: 'Show less',
+    holdersRest: 'Remaining supply',
+    holdersTop10Center: 'Top 10 hold',
+    holdersGroup6to10: 'Holder 6–10',
+    insiderTag: 'Insider',
+    liquidityTitle: 'Liquidity',
+    liquidityWhy: 'Locked or burned liquidity cannot be withdrawn by the token creator, so the risk of a liquidity-withdrawal rug pull is lower.',
+    liquidityEmpty: 'No pool yet / no liquidity data available for this token.',
+    lockedPct: 'Liquidity locked',
+    totalLiq: 'Total liquidity',
+    lockersCount: 'Lockers found',
+    viewLocker: 'View locker',
+    moreLockers: '+{n} more lockers',
+    marketTitle: 'Market data',
+    marketWhy: 'Price, market cap and volume from this token’s largest DEX pool (DexScreener).',
+    marketEmpty: 'No DEX pool yet — no market data available for this token.',
+    price: 'Price',
+    marketCap: 'Market cap',
+    fdv: 'FDV',
+    volume24h: '24h volume',
+    pairLiq: 'Pair liquidity',
+    dex: 'DEX',
+    pairAge: 'Pair age',
+    viewPair: 'View pair on DexScreener',
+    linksTitle: 'External links',
+    linksWhy: 'Verify it yourself at the original sources.',
+    disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
+    footerSource: 'Data: RugCheck & DexScreener APIs (free, no API key).',
+    emptyHint: 'Paste a mint address above, or try one of the example tokens.',
+    tokenLabel: 'Token'
+  }
+};
+
+var lang = 'id';
+var lastResult = null; /* { mint, name, symbol, score, scoreNormalised, level, risks, mintAuthority, freezeAuthority, holders, liquidity, market } */
+var lastMint = '';
+var holdersExpanded = false; /* status tombol "Lihat selengkapnya" di bagian holder */
+
+/* Palet donat holder: selaras dengan aksen biru royal #2E5BFF, terbaca di
+ * light & dark mode. Irisan 6–10 abu-abu kebiruan, sisa suplai abu terang. */
+var DONUT_COLORS = ['#2e5bff', '#6d8dff', '#38bdf8', '#2dd4bf', '#a78bfa'];
+var DONUT_GROUP_COLOR = '#94a3b8';
+var DONUT_REST_COLOR = '#cbd5e1';
+
+/* ---------------- helpers ---------------- */
+function $(sel) { return document.querySelector(sel); }
+function t(key) { return (I18N[lang] && I18N[lang][key]) || I18N.id[key] || key; }
+
+function esc(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function shortAddr(a) {
+  if (!a) return '';
+  return a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-4) : a;
+}
+
+function fmtNum(n) {
+  return Number(n).toLocaleString('en-US');
+}
+
+/* Harga USD: presisi menyesuaikan besaran (0.000001903 -> "0.000001903"). */
+function fmtPrice(v) {
+  var n = parseFloat(v);
+  if (!isFinite(n)) return '—';
+  if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
+  if (n >= 1) return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
+  if (n >= 0.01) return parseFloat(n.toFixed(4)).toString();
+  return n.toPrecision(4);
+}
+
+/* Angka besar ringkas: 169163775 -> "169.16M". */
+function fmtCompact(n) {
+  n = Number(n);
+  if (!isFinite(n)) return '—';
+  if (n >= 1e12) return (n / 1e12).toFixed(2) + 'T';
+  if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
+  return fmtNum(Math.round(n));
+}
+
+function fmtPct(n, digits) {
+  return Number(n).toFixed(digits == null ? 1 : digits);
+}
+
+function fmtDateMs(ms) {
+  return new Date(ms).toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', {
+    day: 'numeric', month: 'short', year: 'numeric'
+  });
+}
+
+function fmtAge(ms) {
+  var mins = Math.max(0, Math.floor((Date.now() - ms) / 60000));
+  if (mins < 60) return lang === 'id' ? mins + ' mnt' : mins + ' min';
+  var hours = Math.floor(mins / 60);
+  if (hours < 24) return lang === 'id' ? hours + ' jam' : hours + ' h';
+  var days = Math.floor(hours / 24);
+  if (days < 30) return lang === 'id' ? days + ' hari' : days + ' days';
+  var months = Math.floor(days / 30);
+  if (months < 12) return lang === 'id' ? months + ' bln' : months + ' mo';
+  var years = Math.floor(days / 365);
+  return lang === 'id' ? years + ' thn' : years + ' y';
+}
+
+function capitalize(s) {
+  return s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
+}
+
+function lockerName(programID) {
+  if (programID && LOCKER_PROGRAMS[programID]) return LOCKER_PROGRAMS[programID];
+  return programID ? shortAddr(programID) : '';
+}
+
+function isValidMint(m) { return BASE58_RE.test(m); }
+
+function levelFromScore(rawScore) {
+  if (rawScore < 1000) return 'good';
+  if (rawScore < 5000) return 'warn';
+  return 'danger';
+}
+function levelLabel(level) {
+  return level === 'good' ? t('levelGood')
+    : level === 'warn' ? t('levelWarn')
+    : level === 'danger' ? t('levelDanger')
+    : t('levelIncomplete');
+}
+
+/* ---------------- theme & language ---------------- */
+function applyTheme(theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  try { localStorage.setItem(THEME_KEY, theme); } catch (e) { /* storage unavailable */ }
+}
+function initTheme() {
+  var stored = null;
+  try { stored = localStorage.getItem(THEME_KEY); } catch (e) { /* ignore */ }
+  if (stored === 'light' || stored === 'dark') return stored;
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark';
+  return 'light';
+}
+
+function applyI18n() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach(function (el) {
+    el.textContent = t(el.getAttribute('data-i18n'));
+  });
+  var langBtn = $('#langToggle');
+  langBtn.innerHTML = lang === 'id'
+    ? '<span class="lang-active">ID</span>&nbsp;|&nbsp;EN'
+    : 'ID&nbsp;|&nbsp;<span class="lang-active">EN</span>';
+  try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
+  renderExampleChips();
+  renderExampleCards();
+  renderHistory();
+  if (lastResult) renderResult(lastResult);
+  else if (!$('#resultArea').dataset.state) renderEmptyHint();
+}
+function initLang() {
+  var stored = null;
+  try { stored = localStorage.getItem(LANG_KEY); } catch (e) { /* ignore */ }
+  return stored === 'en' ? 'en' : 'id';
+}
+
+/* ---------------- views ---------------- */
+function showView(name) {
+  document.querySelectorAll('.nav-item').forEach(function (btn) {
+    btn.classList.toggle('active', btn.getAttribute('data-view') === name);
+  });
+  document.querySelectorAll('.view').forEach(function (v) {
+    v.hidden = v.id !== 'view-' + name;
+  });
+}
+
+/* ---------------- RugCheck API ---------------- */
+function fetchWithTimeout(url, ms) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, ms);
+  return fetch(url, { signal: controller.signal })
+    .then(function (res) { clearTimeout(timer); return res; })
+    .catch(function (err) { clearTimeout(timer); throw err; });
+}
+
+/* ---------------- DexScreener API (opsional per bagian) ---------------- */
+/* Tidak pernah melempar: gagal -> null, bagian Data Pasar menampilkan
+ * "data tidak tersedia". Verdict tidak pernah diturunkan dari sini. */
+function fetchDex(mint) {
+  return fetchWithTimeout(DX_BASE + '/token-pairs/v1/solana/' + mint, FETCH_TIMEOUT_MS)
+    .then(function (res) {
+      if (!res.ok) return null;
+      return res.json();
+    })
+    .then(function (data) {
+      if (!Array.isArray(data) || data.length === 0) return null;
+      var best = null;
+      var bestLiq = -1;
+      data.forEach(function (p) {
+        if (!p || typeof p !== 'object') return;
+        var liq = (p.liquidity && typeof p.liquidity.usd === 'number') ? p.liquidity.usd : 0;
+        if (liq > bestLiq) { best = p; bestLiq = liq; }
+      });
+      if (!best) return null;
+      return {
+        dexId: typeof best.dexId === 'string' ? best.dexId : '',
+        pairAddress: typeof best.pairAddress === 'string' ? best.pairAddress : '',
+        url: typeof best.url === 'string' ? best.url : '',
+        priceUsd: (typeof best.priceUsd === 'string' || typeof best.priceUsd === 'number') ? String(best.priceUsd) : null,
+        marketCap: typeof best.marketCap === 'number' ? best.marketCap : null,
+        fdv: typeof best.fdv === 'number' ? best.fdv : null,
+        liquidityUsd: (best.liquidity && typeof best.liquidity.usd === 'number') ? best.liquidity.usd : null,
+        volumeH24: (best.volume && typeof best.volume.h24 === 'number') ? best.volume.h24 : null,
+        pairCreatedAt: typeof best.pairCreatedAt === 'number' ? best.pairCreatedAt : null,
+        baseSymbol: (best.baseToken && typeof best.baseToken.symbol === 'string') ? best.baseToken.symbol : '',
+        quoteSymbol: (best.quoteToken && typeof best.quoteToken.symbol === 'string') ? best.quoteToken.symbol : ''
+      };
+    })
+    .catch(function () { return null; });
+}
+
+function buildHolders(full) {
+  var top = Array.isArray(full.topHolders) ? full.topHolders : [];
+  var total = typeof full.totalHolders === 'number' ? full.totalHolders : 0;
+  if (top.length === 0 && !total) return null;
+  var known = (full.knownAccounts && typeof full.knownAccounts === 'object') ? full.knownAccounts : {};
+  var list = top.slice(0, 10).map(function (h) {
+    var label = '';
+    if (h.address && known[h.address] && known[h.address].name) label = known[h.address].name;
+    else if (h.owner && known[h.owner] && known[h.owner].name) label = known[h.owner].name;
+    return {
+      address: typeof h.address === 'string' ? h.address : '',
+      pct: typeof h.pct === 'number' ? h.pct : null,
+      uiAmount: typeof h.uiAmount === 'number' ? h.uiAmount : null,
+      insider: h.insider === true,
+      label: label
+    };
+  });
+  var top10Sum = list.reduce(function (s, h) { return s + (h.pct || 0); }, 0);
+  return { total: total, top: list, top10Sum: top10Sum };
+}
+
+function buildLiquidity(summary, full) {
+  var markets = Array.isArray(full.markets) ? full.markets : [];
+  var lockersObj = (full.lockers && typeof full.lockers === 'object') ? full.lockers : {};
+  var lockerAddrs = Object.keys(lockersObj);
+  var totalLiq = typeof full.totalMarketLiquidity === 'number' ? full.totalMarketLiquidity : 0;
+  /* Tidak ada market, tidak ada locker, tidak ada likuiditas -> tidak ada data. */
+  if (markets.length === 0 && lockerAddrs.length === 0 && !totalLiq) return null;
+  var lockers = lockerAddrs.slice(0, 5).map(function (addr) {
+    var l = lockersObj[addr] || {};
+    return {
+      address: addr,
+      programID: typeof l.programID === 'string' ? l.programID : '',
+      name: lockerName(typeof l.programID === 'string' ? l.programID : ''),
+      uri: typeof l.uri === 'string' ? l.uri : ''
+    };
+  });
+  return {
+    lpLockedPct: typeof summary.lpLockedPct === 'number' ? summary.lpLockedPct : null,
+    totalMarketLiquidity: totalLiq,
+    lockers: lockers,
+    lockerTotal: lockerAddrs.length
+  };
+}
+
+function fetchReport(mint) {
+  var summaryUrl = API_BASE + '/' + mint + '/report/summary';
+  var fullUrl = API_BASE + '/' + mint + '/report';
+  return Promise.all([
+    fetchWithTimeout(summaryUrl, FETCH_TIMEOUT_MS).then(function (res) {
+      if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
+      if (!res.ok) { var e2 = new Error('notfound'); e2.code = 'notfound'; e2.status = res.status; throw e2; }
+      return res.json();
+    }),
+    fetchWithTimeout(fullUrl, FETCH_TIMEOUT_MS).then(function (res) {
+      if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
+      if (!res.ok) { var e2 = new Error('notfound'); e2.code = 'notfound'; e2.status = res.status; throw e2; }
+      return res.json();
+    }),
+    fetchDex(mint)
+  ]).then(function (parts) {
+    var summary = parts[0];
+    var full = parts[1];
+    var market = parts[2];
+    /* Fail-closed: data kritis harus ada dan bertipe benar. */
+    if (!summary || typeof summary.score !== 'number' ||
+        typeof summary.score_normalised !== 'number' ||
+        !Array.isArray(summary.risks) ||
+        !full || !('mintAuthority' in full) || !('freezeAuthority' in full)) {
+      var e = new Error('incomplete');
+      e.code = 'incomplete';
+      throw e;
+    }
+    var meta = (full.tokenMeta && typeof full.tokenMeta === 'object') ? full.tokenMeta : {};
+    return {
+      mint: mint,
+      name: typeof meta.name === 'string' && meta.name ? meta.name : shortAddr(mint),
+      symbol: typeof meta.symbol === 'string' && meta.symbol ? meta.symbol : '',
+      score: summary.score,
+      scoreNormalised: summary.score_normalised,
+      level: levelFromScore(summary.score),
+      risks: summary.risks,
+      mintAuthority: full.mintAuthority,
+      freezeAuthority: full.freezeAuthority,
+      holders: buildHolders(full),
+      liquidity: buildLiquidity(summary, full),
+      market: market
+    };
+  }).catch(function (err) {
+    if (err && err.code) throw err;
+    var e = new Error('network');
+    e.code = 'network';
+    throw e;
+  });
+}
+
+/* ---------------- rendering ---------------- */
+function renderEmptyHint() {
+  var area = $('#resultArea');
+  area.dataset.state = 'empty';
+  area.innerHTML = '<div class="card"><p class="empty-hint">' + esc(t('emptyHint')) + '</p></div>';
+}
+
+function renderLoading() {
+  var area = $('#resultArea');
+  area.dataset.state = 'loading';
+  area.innerHTML =
+    '<div class="card"><div class="loading-card"><span class="spinner" aria-hidden="true"></span>' +
+    '<span>' + esc(t('checking')) + '</span></div></div>';
+}
+
+function renderIncomplete(reasonCode) {
+  var area = $('#resultArea');
+  area.dataset.state = 'incomplete';
+  var reasonKey = reasonCode === 'network' ? 'errNetwork'
+    : reasonCode === 'notfound' ? 'errNotFound'
+    : reasonCode === 'rate' ? 'errRate'
+    : 'errIncomplete';
+  area.innerHTML =
+    '<div class="card incomplete-card">' +
+      '<div class="incomplete-title">' +
+        '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.01"/></svg>' +
+        '<span>' + esc(t('incompleteTitle')) + '</span>' +
+      '</div>' +
+      '<p>' + esc(t('incompleteBody')) + '</p>' +
+      '<p class="reason">' + esc(t(reasonKey)) + '</p>' +
+      '<button class="btn-ghost" type="button" id="retryBtn">' + esc(t('retry')) + '</button>' +
+    '</div>';
+  var retryBtn = $('#retryBtn');
+  if (retryBtn) retryBtn.addEventListener('click', function () { runCheck(lastMint); });
+}
+
+function riskChip(risk) {
+  var lvl = (risk && risk.level === 'danger') ? 'danger' : 'warn';
+  var label = lvl === 'danger' ? t('riskDanger') : t('riskWarn');
+  return '<span class="risk-chip">' + esc(label) + '</span>';
+}
+
+function statBox(label, value) {
+  return '<div class="stat-box"><div class="stat-label">' + esc(label) + '</div>' +
+    '<div class="stat-value">' + esc(value) + '</div></div>';
+}
+
+/* Daftar detail top 10 (dipakai di balik tombol "Lihat selengkapnya"). */
+function holderListHtml(r) {
+  return '<ul class="holder-list">' + r.holders.top.map(function (h) {
+    var pct = h.pct == null ? null : Math.max(0, Math.min(100, h.pct));
+    return '<li class="holder-item">' +
+      '<div class="holder-top">' +
+        '<span class="holder-addr">' + esc(shortAddr(h.address) || '—') + '</span>' +
+        (h.label ? '<span class="holder-tag">' + esc(h.label) + '</span>' : '') +
+        (h.insider ? '<span class="holder-tag insider">' + esc(t('insiderTag')) + '</span>' : '') +
+        '<span class="holder-pct">' + (pct == null ? '—' : fmtPct(pct, 2) + '%') + '</span>' +
+      '</div>' +
+      '<div class="holder-bar"><span style="width:' + (pct == null ? 0 : pct) + '%"></span></div>' +
+      '<div class="holder-amt">' + (h.uiAmount == null ? '' : esc(fmtCompact(h.uiAmount)) + (r.symbol ? ' ' + esc(r.symbol) : '')) + '</div>' +
+    '</li>';
+  }).join('') + '</ul>';
+}
+
+/* Grafik donat SVG (tanpa library): 5 holder teratas, gabungan holder 6–10,
+ * dan sisa suplai. Label tengah: "Top 10 menguasai X%". */
+function donutChart(r) {
+  var top = r.holders.top;
+  var slices = [];
+  top.slice(0, 5).forEach(function (h, i) {
+    if (h.pct != null && h.pct > 0) {
+      slices.push({ color: DONUT_COLORS[i], label: '#' + (i + 1) + ' ' + shortAddr(h.address), pct: h.pct });
+    }
+  });
+  var rest6 = top.slice(5).reduce(function (s, h) { return s + (h.pct || 0); }, 0);
+  if (top.length > 5 && rest6 > 0) {
+    slices.push({ color: DONUT_GROUP_COLOR, label: t('holdersGroup6to10'), pct: rest6 });
+  }
+  var rest = Math.max(0, 100 - r.holders.top10Sum);
+  if (rest > 0) {
+    slices.push({ color: DONUT_REST_COLOR, label: t('holdersRest'), pct: rest });
+  }
+
+  var C = 2 * Math.PI * 80;
+  var offset = 0;
+  var circles = slices.map(function (s) {
+    var len = (s.pct / 100) * C;
+    var gap = len > 1 ? Math.min(1.5, len * 0.2) : 0;
+    var dash = Math.max(0, len - gap);
+    var str = '<circle cx="100" cy="100" r="80" fill="none" stroke-width="30" ' +
+      'transform="rotate(-90 100 100)" style="stroke:' + s.color + '" ' +
+      'stroke-dasharray="' + dash.toFixed(2) + ' ' + (C - dash).toFixed(2) + '" ' +
+      'stroke-dashoffset="' + (-offset).toFixed(2) + '">' +
+      '<title>' + esc(s.label) + ' · ' + fmtPct(s.pct, 2) + '%</title></circle>';
+    offset += len;
+    return str;
+  }).join('');
+
+  var centerPct = fmtPct(r.holders.top10Sum, 2) + '%';
+  var svg = '<svg class="donut-svg" viewBox="0 0 200 200" role="img" aria-label="' +
+    esc(t('holdersTop10Center') + ' ' + centerPct) + '">' + circles +
+    '<text x="100" y="97" class="donut-center-pct">' + esc(centerPct) + '</text>' +
+    '<text x="100" y="118" class="donut-center-label">' + esc(t('holdersTop10Center')) + '</text></svg>';
+  var legend = '<ul class="donut-legend">' + slices.map(function (s) {
+    return '<li><span class="legend-dot" style="background:' + s.color + '"></span>' +
+      '<span class="legend-name">' + esc(s.label) + '</span>' +
+      '<span class="legend-pct">' + fmtPct(s.pct, 2) + '%</span></li>';
+  }).join('') + '</ul>';
+  return '<div class="donut-wrap">' + svg + legend + '</div>';
+}
+
+function holdersSection(r) {
+  var html = '<div class="report-section"><h3>' + esc(t('holdersTitle')) + '</h3>' +
+    '<p class="why">' + esc(t('holdersWhy')) + '</p>';
+  if (!r.holders || r.holders.top.length === 0) {
+    html += '<div class="section-empty">' + esc(t('holdersEmpty')) + '</div>';
+  } else {
+    var head = '';
+    if (r.holders.total) head += esc(t('holdersTotal').replace('{n}', fmtNum(r.holders.total)));
+    if (r.holders.top.length) head += (head ? ' · ' : '') + esc(t('top10Share').replace('{p}', fmtPct(r.holders.top10Sum, 2)));
+    if (head) html += '<p class="holders-head">' + head + '</p>';
+    var hasPct = r.holders.top.some(function (h) { return h.pct != null; });
+    if (hasPct) {
+      html += donutChart(r);
+      html += '<div class="holders-detail" id="holdersDetail"' + (holdersExpanded ? '' : ' hidden') + '>' +
+        holderListHtml(r) + '</div>';
+      html += '<button class="btn-ghost holders-toggle" type="button" id="holdersToggle" ' +
+        'aria-expanded="' + holdersExpanded + '">' +
+        esc(holdersExpanded ? t('showLess') : t('showMore')) + '</button>';
+    } else {
+      /* Tanpa persentase, donat tidak bisa digambar — tampilkan daftar saja. */
+      html += holderListHtml(r);
+    }
+    if (r.holders.top10Sum >= 50) {
+      html += '<p class="note-warn">' + esc(t('holdersConcentrated')) + '</p>';
+    }
+  }
+  return html + '</div>';
+}
+
+function liquiditySection(r) {
+  var html = '<div class="report-section"><h3>' + esc(t('liquidityTitle')) + '</h3>' +
+    '<p class="why">' + esc(t('liquidityWhy')) + '</p>';
+  if (!r.liquidity) {
+    html += '<div class="section-empty">' + esc(t('liquidityEmpty')) + '</div>';
+  } else {
+    html += '<div class="stat-grid">' +
+      statBox(t('lockedPct'), r.liquidity.lpLockedPct == null ? '—' : fmtPct(r.liquidity.lpLockedPct, 1) + '%') +
+      statBox(t('totalLiq'), r.liquidity.totalMarketLiquidity ? '$' + fmtCompact(r.liquidity.totalMarketLiquidity) : '—') +
+      statBox(t('lockersCount'), String(r.liquidity.lockerTotal)) +
+    '</div>';
+    if (r.liquidity.lockers.length) {
+      html += '<ul class="locker-list">' + r.liquidity.lockers.map(function (l) {
+        return '<li class="locker-item">' +
+          '<span class="locker-name">' + esc(l.name || '—') + '</span>' +
+          '<span class="locker-addr">' + esc(shortAddr(l.address)) + '</span>' +
+          (l.uri ? '<a class="locker-link" href="' + esc(l.uri) + '" target="_blank" rel="noopener">' + esc(t('viewLocker')) + ' ↗</a>' : '') +
+        '</li>';
+      }).join('') + '</ul>';
+      if (r.liquidity.lockerTotal > r.liquidity.lockers.length) {
+        html += '<p class="more-note">' + esc(t('moreLockers').replace('{n}', String(r.liquidity.lockerTotal - r.liquidity.lockers.length))) + '</p>';
+      }
+    }
+  }
+  return html + '</div>';
+}
+
+function marketSection(r) {
+  var html = '<div class="report-section"><h3>' + esc(t('marketTitle')) + '</h3>' +
+    '<p class="why">' + esc(t('marketWhy')) + '</p>';
+  var m = r.market;
+  if (!m) {
+    html += '<div class="section-empty">' + esc(t('marketEmpty')) + '</div>';
+  } else {
+    html += '<div class="stat-grid">' +
+      statBox(t('price'), m.priceUsd == null ? '—' : '$' + fmtPrice(m.priceUsd)) +
+      statBox(t('marketCap'), m.marketCap == null ? '—' : '$' + fmtCompact(m.marketCap)) +
+      statBox(t('fdv'), m.fdv == null ? '—' : '$' + fmtCompact(m.fdv)) +
+      statBox(t('volume24h'), m.volumeH24 == null ? '—' : '$' + fmtCompact(m.volumeH24)) +
+      statBox(t('pairLiq'), m.liquidityUsd == null ? '—' : '$' + fmtCompact(m.liquidityUsd)) +
+      statBox(t('dex'), (m.dexId ? capitalize(m.dexId) : '—') + (m.quoteSymbol ? ' / ' + m.quoteSymbol : '')) +
+      statBox(t('pairAge'), m.pairCreatedAt == null ? '—' : fmtDateMs(m.pairCreatedAt) + ' · ' + fmtAge(m.pairCreatedAt)) +
+    '</div>';
+    if (m.url) {
+      html += '<p class="pair-link"><a class="text-link" href="' + esc(m.url) + '" target="_blank" rel="noopener">' + esc(t('viewPair')) + ' ↗</a></p>';
+    }
+  }
+  return html + '</div>';
+}
+
+function linksSection(r) {
+  var links = [
+    { label: 'RugCheck', url: 'https://rugcheck.xyz/tokens/' + encodeURIComponent(r.mint) },
+    { label: 'Solscan', url: 'https://solscan.io/token/' + encodeURIComponent(r.mint) }
+  ];
+  if (r.market && r.market.url) {
+    links.splice(1, 0, { label: 'DexScreener', url: r.market.url });
+  }
+  return '<div class="report-section"><h3>' + esc(t('linksTitle')) + '</h3>' +
+    '<p class="why">' + esc(t('linksWhy')) + '</p>' +
+    '<div class="links-row">' + links.map(function (l) {
+      return '<a class="link-btn" href="' + esc(l.url) + '" target="_blank" rel="noopener">' + esc(l.label) + ' ↗</a>';
+    }).join('') + '</div></div>';
+}
+
+function renderResult(r) {
+  var area = $('#resultArea');
+  area.dataset.state = 'done';
+  var levelCls = 'level-' + r.level;
+  var norm = Math.max(0, Math.min(100, Math.round(r.scoreNormalised)));
+
+  var risksHtml;
+  if (!r.risks || r.risks.length === 0) {
+    risksHtml =
+      '<div class="no-risks">' +
+        '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/></svg>' +
+        '<span>' + esc(t('noRisks')) + '</span>' +
+      '</div>';
+  } else {
+    risksHtml = '<ul class="risk-list">' + r.risks.map(function (risk) {
+      var lvl = (risk && risk.level === 'danger') ? 'danger' : 'warn';
+      var scorePart = (risk && typeof risk.score === 'number') ? ' · +' + risk.score : '';
+      return '<li class="risk-item risk-' + lvl + '">' +
+        '<span class="risk-dot" aria-hidden="true"></span>' +
+        '<span><span class="risk-name">' + esc(risk.name || '') + scorePart + '</span>' +
+        (risk.description ? '<br><span class="risk-desc">' + esc(risk.description) + '</span>' : '') +
+        '</span>' + riskChip(risk) + '</li>';
+    }).join('') + '</ul>';
+  }
+
+  function authBlock(label, authority, whyKey) {
+    var revoked = authority === null || authority === undefined;
+    return '<div class="auth-item">' +
+      '<div class="auth-name">' + esc(label) + '</div>' +
+      '<span class="auth-status ' + (revoked ? 'revoked' : 'active') + '">' +
+        '<span class="dot" aria-hidden="true"></span>' +
+        esc(revoked ? t('revoked') : t('active')) +
+      '</span>' +
+      (revoked ? '' : '<div class="auth-addr">' + esc(String(authority)) + '</div>') +
+      '<p class="why">' + esc(t(whyKey)) + '</p>' +
+    '</div>';
+  }
+
+  area.innerHTML =
+    '<div class="card">' +
+      '<div class="result-head"><h2>' + esc(r.name) + '</h2>' +
+        (r.symbol ? '<span class="token-symbol">' + esc(r.symbol) + '</span>' : '') +
+        '<span class="level-chip ' + levelCls + '">' + esc(levelLabel(r.level)) + '</span>' +
+      '</div>' +
+      '<p class="mint-line">' + esc(r.mint) +
+        ' <button type="button" id="copyLinkBtn">' + esc(t('copyLink')) + '</button>' +
+      '</p>' +
+
+      '<div class="verdict ' + levelCls + '">' +
+        '<div class="verdict-score">' + norm + '</div>' +
+        '<div class="verdict-meta">' +
+          '<div class="verdict-label">' + esc(t('scoreLabel')) + ' · ' + esc(levelLabel(r.level)) + '</div>' +
+          '<div class="verdict-hint">' + esc(t('scoreHint')) + '</div>' +
+          '<div class="score-bar"><span style="width:' + norm + '%"></span></div>' +
+          '<div class="raw-score">' + esc(t('rawScore')) + ': ' + esc(String(r.score)) + '</div>' +
+        '</div>' +
+      '</div>' +
+
+      '<div class="report-section"><h3>' + esc(t('risksTitle')) + '</h3>' +
+        '<p class="why">' + esc(t('risksWhy')) + '</p>' + risksHtml + '</div>' +
+
+      '<div class="report-section"><h3>' + esc(t('authTitle')) + '</h3>' +
+        '<p class="why">' + esc(t('authWhy')) + '</p>' +
+        '<div class="auth-grid">' +
+          authBlock(t('mintAuth'), r.mintAuthority, 'mintAuthWhy') +
+          authBlock(t('freezeAuth'), r.freezeAuthority, 'freezeAuthWhy') +
+        '</div></div>' +
+
+      holdersSection(r) +
+      liquiditySection(r) +
+      marketSection(r) +
+      linksSection(r) +
+    '</div>';
+
+  var copyBtn = $('#copyLinkBtn');
+  if (copyBtn) copyBtn.addEventListener('click', function () {
+    var url = location.origin + location.pathname + '?mint=' + encodeURIComponent(r.mint);
+    var done = function () { copyBtn.textContent = t('copied'); setTimeout(function () { copyBtn.textContent = t('copyLink'); }, 2000); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
+    } else { fallbackCopy(url); done(); }
+  });
+
+  var holdersToggle = $('#holdersToggle');
+  if (holdersToggle) holdersToggle.addEventListener('click', function () {
+    holdersExpanded = !holdersExpanded;
+    var detail = $('#holdersDetail');
+    if (detail) detail.hidden = !holdersExpanded;
+    holdersToggle.textContent = holdersExpanded ? t('showLess') : t('showMore');
+    holdersToggle.setAttribute('aria-expanded', String(holdersExpanded));
+  });
+}
+
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) { /* ignore */ }
+  document.body.removeChild(ta);
+}
+
+/* ---------------- check flow ---------------- */
+function setCheckingUI(checking) {
+  var btn = $('#checkBtn');
+  btn.disabled = checking;
+  btn.textContent = checking ? t('checking') : t('checkBtn');
+}
+
+function runCheck(mint, opts) {
+  mint = (mint || '').trim();
+  var input = $('#mintInput');
+  var errEl = $('#inputError');
+  input.classList.remove('input-invalid');
+  errEl.hidden = true;
+
+  if (!isValidMint(mint)) {
+    input.classList.add('input-invalid');
+    errEl.textContent = t('invalidFormat');
+    errEl.hidden = false;
+    input.focus();
+    return;
+  }
+
+  lastMint = mint;
+  holdersExpanded = false; /* tiap cek baru, daftar detail mulai tersembunyi */
+  input.value = mint;
+  showView('check');
+  setCheckingUI(true);
+  renderLoading();
+
+  fetchReport(mint).then(function (result) {
+    lastResult = result;
+    setCheckingUI(false);
+    renderResult(result);
+    saveHistory(result);
+    try {
+      var url = new URL(location.href);
+      url.searchParams.set('mint', mint);
+      history.replaceState(null, '', url.toString());
+    } catch (e) { /* ignore */ }
+  }).catch(function (err) {
+    lastResult = null;
+    setCheckingUI(false);
+    renderIncomplete(err && err.code ? err.code : 'network');
+  });
+}
+
+/* ---------------- history ---------------- */
+function loadHistory() {
+  try {
+    var raw = localStorage.getItem(HISTORY_KEY);
+    var arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+function saveHistory(result) {
+  var items = loadHistory().filter(function (h) { return h.mint !== result.mint; });
+  items.unshift({
+    mint: result.mint, name: result.name, symbol: result.symbol,
+    score: result.score, scoreNormalised: result.scoreNormalised,
+    level: result.level, ts: Date.now()
+  });
+  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items.slice(0, HISTORY_MAX))); } catch (e) { /* ignore */ }
+  renderHistory();
+}
+function renderHistory() {
+  var list = $('#historyList');
+  var badge = $('#historyCount');
+  if (!list) return;
+  var items = loadHistory();
+  badge.hidden = items.length === 0;
+  badge.textContent = String(items.length);
+  if (items.length === 0) {
+    list.innerHTML = '<p class="empty-state">' + esc(t('historyEmpty')) + '</p>';
+    return;
+  }
+  list.innerHTML = items.map(function (h) {
+    var when = new Date(h.ts).toLocaleString(lang === 'id' ? 'id-ID' : 'en-US', {
+      day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+    });
+    return '<button class="history-item" type="button" data-mint="' + esc(h.mint) + '">' +
+      '<span><span class="h-name">' + esc(h.name) + '</span>' +
+      (h.symbol ? ' <span class="h-mint">' + esc(h.symbol) + '</span>' : '') +
+      '<br><span class="h-mint">' + esc(shortAddr(h.mint)) + '</span></span>' +
+      '<span class="level-chip level-' + esc(h.level) + '">' + esc(levelLabel(h.level)) + '</span>' +
+      '<span class="h-time">' + esc(when) + '</span>' +
+    '</button>';
+  }).join('');
+  list.querySelectorAll('.history-item').forEach(function (btn) {
+    btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
+  });
+}
+
+/* ---------------- examples ---------------- */
+function renderExampleChips() {
+  var wrap = $('#exampleChips');
+  if (!wrap) return;
+  wrap.innerHTML = '';
+  EXAMPLES.forEach(function (ex) {
+    var chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'chip';
+    chip.textContent = ex.symbol;
+    chip.addEventListener('click', function () { runCheck(ex.mint); });
+    wrap.appendChild(chip);
+  });
+}
+function renderExampleCards() {
+  var grid = $('#exampleCards');
+  if (!grid) return;
+  grid.innerHTML = '';
+  EXAMPLES.forEach(function (ex) {
+    var card = document.createElement('button');
+    card.type = 'button';
+    card.className = 'card example-card';
+    var name = document.createElement('div');
+    name.className = 'ex-symbol';
+    name.textContent = ex.symbol;
+    var sub = document.createElement('div');
+    sub.className = 'ex-name';
+    sub.textContent = ex.name;
+    var mint = document.createElement('div');
+    mint.className = 'ex-mint';
+    mint.textContent = ex.mint;
+    var cta = document.createElement('div');
+    cta.className = 'ex-cta';
+    cta.textContent = t('checkExample') + ' →';
+    card.append(name, sub, mint, cta);
+    card.addEventListener('click', function () { runCheck(ex.mint); });
+    grid.appendChild(card);
+  });
+}
+
+/* ---------------- init ---------------- */
+document.addEventListener('DOMContentLoaded', function () {
+  lang = initLang();
+  applyTheme(initTheme());
+  applyI18n();
+
+  document.querySelectorAll('.nav-item').forEach(function (btn) {
+    btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
+  });
+
+  $('#themeToggle').addEventListener('click', function () {
+    var next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    applyTheme(next);
+  });
+
+  $('#langToggle').addEventListener('click', function () {
+    lang = lang === 'id' ? 'en' : 'id';
+    applyI18n();
+  });
+
+  $('#checkBtn').addEventListener('click', function () { runCheck($('#mintInput').value); });
+  $('#mintInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') runCheck(e.target.value);
+  });
+
+  $('#clearHistoryBtn').addEventListener('click', function () {
+    try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
+    renderHistory();
+  });
+
+  /* Deep link ?mint=... : jalankan cek otomatis kalau formatnya valid. */
+  var params = new URLSearchParams(location.search);
+  var deepMint = params.get('mint');
+  if (deepMint && isValidMint(deepMint.trim())) {
+    runCheck(deepMint.trim());
+  } else {
+    renderEmptyHint();
+  }
+});

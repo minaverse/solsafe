@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SolSafe — Cek Keamanan Token Solana</title>
+  <meta name="description" content="SolSafe: tempel alamat mint token Solana, lihat skor risiko, sebaran holder, status liquidity, dan data pasar dari RugCheck & DexScreener — gratis, tanpa dompet, tanpa akun.">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-3.6 8-10V5l-8-3-8 3v7c0 6.4 8 10 8 10z"/><path d="m9 11.5 2 2 4-4.5"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>SolSafe</strong>
+          <small data-i18n="appTagline">Cek keamanan token Solana sebelum beli</small>
+        </span>
+      </div>
+
+      <nav class="nav" aria-label="Navigasi utama">
+        <button class="nav-item active" data-view="check" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <span data-i18n="navCheck">Cek Token</span>
+        </button>
+        <button class="nav-item" data-view="history" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          <span data-i18n="navHistory">Riwayat</span>
+          <span class="nav-badge" id="historyCount" hidden>0</span>
+        </button>
+        <button class="nav-item" data-view="examples" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          <span data-i18n="navExamples">Contoh Token</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-foot">
+        <button id="themeToggle" class="icon-btn" type="button" aria-label="Ganti tema">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8z"/></svg>
+        </button>
+        <button id="langToggle" class="lang-btn" type="button" aria-label="Ganti bahasa">ID&nbsp;|&nbsp;EN</button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- ======= VIEW: CEK TOKEN ======= -->
+      <section id="view-check" class="view">
+        <header class="page-head">
+          <h1 data-i18n="checkTitle">Cek Token</h1>
+          <p data-i18n="checkSub">Tempel alamat mint token Solana, lihat skor risikonya dalam hitungan detik.</p>
+        </header>
+
+        <div class="card check-card">
+          <label for="mintInput" data-i18n="inputLabel">Alamat mint token</label>
+          <div class="input-row">
+            <input id="mintInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+                   placeholder="DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263"
+                   aria-describedby="inputError">
+            <button id="checkBtn" class="btn-primary" type="button" data-i18n="checkBtn">Cek Keamanan</button>
+          </div>
+          <p class="field-error" id="inputError" hidden></p>
+          <div class="examples-row">
+            <span data-i18n="examplesTitle">Coba dengan contoh:</span>
+            <div class="chips" id="exampleChips"></div>
+          </div>
+        </div>
+
+        <div id="resultArea" aria-live="polite"></div>
+      </section>
+
+      <!-- ======= VIEW: RIWAYAT ======= -->
+      <section id="view-history" class="view" hidden>
+        <header class="page-head">
+          <h1 data-i18n="historyTitle">Riwayat pengecekan</h1>
+          <p data-i18n="historySub">10 pengecekan terakhir, tersimpan di perangkat ini saja.</p>
+        </header>
+        <div class="card">
+          <div id="historyList"></div>
+          <div class="history-actions">
+            <button id="clearHistoryBtn" class="btn-ghost" type="button" data-i18n="historyClear">Hapus riwayat</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: CONTOH TOKEN ======= -->
+      <section id="view-examples" class="view" hidden>
+        <header class="page-head">
+          <h1 data-i18n="examplesViewTitle">Contoh token</h1>
+          <p data-i18n="examplesViewSub">Klik salah satu untuk langsung memeriksa.</p>
+        </header>
+        <div id="exampleCards" class="example-grid"></div>
+      </section>
+
+      <footer class="footer">
+        <p data-i18n="disclaimer">SolSafe hanya menampilkan data publik dari RugCheck sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.</p>
+        <p class="footer-source" data-i18n="footerSource">Data: RugCheck API (gratis, tanpa API key).</p>
+      </footer>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
