@@ -67,7 +67,8 @@ var I18N = {
     appTagline: 'Cek keamanan token Solana sebelum beli',
     navCheck: 'Cek Token',
     navHistory: 'Riwayat',
-    navExamples: 'Contoh Token',
+    navHowto: 'Cara Menggunakan',
+    navAbout: 'Tentang Kami',
     checkTitle: 'Cek Token',
     checkSub: 'Tempel alamat mint token Solana, lihat skor risikonya dalam hitungan detik.',
     inputLabel: 'Alamat mint token',
@@ -109,9 +110,48 @@ var I18N = {
     historySub: '10 pengecekan terakhir, tersimpan di perangkat ini saja.',
     historyEmpty: 'Belum ada pengecekan. Riwayat tersimpan di perangkat ini saja.',
     historyClear: 'Hapus riwayat',
-    examplesViewTitle: 'Contoh token',
-    examplesViewSub: 'Klik salah satu untuk langsung memeriksa.',
-    checkExample: 'Cek token ini',
+    howtoTitle: 'Cara Menggunakan',
+    howtoSub: 'Tiga langkah mudah memeriksa token sebelum membeli.',
+    howtoStep1Title: 'Tempel alamat mint',
+    howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu contoh: SOL, BONK, atau JUP.',
+    howtoStep2Title: 'Tekan "Cek Keamanan"',
+    howtoStep2Body: 'Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener.',
+    howtoStep3Title: 'Baca skor beserta flag-nya',
+    howtoStep3Body: 'Skor 0 berarti risiko terendah dan 100 berarti risiko tertinggi. Jangan baca skor sendirian — selalu lihat daftar flag di bawahnya.',
+    howtoSectionsTitle: 'Memahami tiap bagian laporan',
+    howtoSecRisks: 'Risiko terdeteksi',
+    howtoSecRisksBody: 'Sinyal yang ditemukan RugCheck dari data on-chain token ini — misalnya mint authority masih aktif atau metadata masih bisa diubah.',
+    howtoSecAuth: 'Otoritas token',
+    howtoSecAuthBody: 'Apakah pembuat token masih bisa mencetak token baru (mint authority) atau membekukan token di wallet siapa pun (freeze authority). Idealnya keduanya sudah dicabut.',
+    howtoSecHolders: 'Sebaran holder',
+    howtoSecHoldersBody: 'Grafik donat yang menunjukkan seberapa besar suplai dipegang segelintir wallet. Ketuk "Lihat selengkapnya" untuk melihat daftar 10 holder teratas.',
+    howtoSecLiq: 'Liquidity',
+    howtoSecLiqBody: 'Berapa persen liquidity yang terkunci atau dibakar, dan siapa saja locker-nya. Liquidity yang terkunci tidak bisa ditarik pembuat token.',
+    howtoSecMarket: 'Data pasar',
+    howtoSecMarketBody: 'Harga, market cap, FDV, dan volume 24 jam dari pool DEX terbesar token ini, diambil dari DexScreener.',
+    howtoSecLinks: 'Tautan keluar',
+    howtoSecLinksBody: 'Tautan ke RugCheck, DexScreener, dan Solscan supaya kamu bisa memverifikasi sendiri di sumber aslinya.',
+    howtoTipsTitle: 'Tips',
+    howtoTip1: 'Cek dulu sebelum membeli — laporan ini screening awal, bukan jaminan token aman.',
+    howtoTip2: 'Skor bisa berubah dari waktu ke waktu; cek ulang sebelum mengambil keputusan.',
+    howtoTip3: 'Kalau muncul "Data tidak lengkap", datanya belum cukup untuk memberi verdict — bukan berarti token itu aman.',
+    aboutTitle: 'Tentang Kami',
+    aboutSub: 'Kenalan dengan SolSafe dan orang di baliknya.',
+    aboutWhatTitle: 'Apa itu SolSafe',
+    aboutWhatBody: 'SolSafe adalah alat gratis untuk memeriksa keamanan token Solana sebelum membeli. Tempel alamat mint, dan dalam hitungan detik kamu bisa melihat skor risiko, sebaran holder, status liquidity, dan data pasar token tersebut.',
+    aboutMadeTitle: 'Dibuat oleh minaverse',
+    aboutMadeBody: 'SolSafe dibuat oleh minaverse (Karina) sebagai project open-source di GitHub. Kode sumbernya terbuka — silakan dilihat, dipakai, dan dikembangkan.',
+    aboutDataTitle: 'Sumber data',
+    aboutDataBody: 'Data diambil dari dua API publik gratis: RugCheck untuk skor risiko dan data on-chain, serta DexScreener untuk data pasar. Semua panggilan API dilakukan langsung dari browser kamu.',
+    aboutPrinciplesTitle: 'Prinsip kami',
+    aboutPrinciple1: 'Client-side — tidak ada server, semua berjalan di browser kamu.',
+    aboutPrinciple2: 'Read-only — aplikasi hanya membaca data publik, tidak pernah mengubah apa pun.',
+    aboutPrinciple3: 'Tanpa dompet — tidak perlu menghubungkan wallet apa pun.',
+    aboutPrinciple4: 'Tanpa akun — tidak perlu daftar atau masuk.',
+    aboutPrinciple5: 'Tanpa pengumpulan data — riwayat cek hanya tersimpan di perangkatmu.',
+    aboutPrinciple6: 'Gratis — tanpa biaya, tanpa API key, tanpa iklan.',
+    aboutDisclaimerTitle: 'Disclaimer',
+    aboutDisclaimerBody: 'SolSafe hanya screening awal berdasarkan data publik. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     holdersTitle: 'Sebaran holder',
     holdersWhy: 'Kalau suplai menumpuk di segelintir wallet, penjualan serentak dari mereka bisa menjatuhkan harga dengan tajam.',
     holdersEmpty: 'RugCheck tidak menyediakan data holder untuk token ini.',
@@ -154,7 +194,8 @@ var I18N = {
     appTagline: 'Check a Solana token’s safety before you buy',
     navCheck: 'Check Token',
     navHistory: 'History',
-    navExamples: 'Examples',
+    navHowto: 'How to Use',
+    navAbout: 'About Us',
     checkTitle: 'Check a Token',
     checkSub: 'Paste a Solana token mint address and see its risk score in seconds.',
     inputLabel: 'Token mint address',
@@ -196,9 +237,48 @@ var I18N = {
     historySub: 'Your last 10 checks, stored on this device only.',
     historyEmpty: 'No checks yet. History is stored on this device only.',
     historyClear: 'Clear history',
-    examplesViewTitle: 'Example tokens',
-    examplesViewSub: 'Click one to check it right away.',
-    checkExample: 'Check this token',
+    howtoTitle: 'How to Use',
+    howtoSub: 'Three easy steps to check a token before you buy.',
+    howtoStep1Title: 'Paste the mint address',
+    howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Check Token page — or tap one of the examples: SOL, BONK, or JUP.',
+    howtoStep2Title: 'Press "Check Safety"',
+    howtoStep2Body: 'Press the button and wait a few seconds while SolSafe fetches data from RugCheck and DexScreener.',
+    howtoStep3Title: 'Read the score with its flags',
+    howtoStep3Body: 'Score 0 means lowest risk and 100 means highest risk. Never read the score alone — always look at the flag list below it.',
+    howtoSectionsTitle: 'Understanding each report section',
+    howtoSecRisks: 'Detected risks',
+    howtoSecRisksBody: 'Signals RugCheck found in this token’s on-chain data — for example, a still-active mint authority or mutable metadata.',
+    howtoSecAuth: 'Token authorities',
+    howtoSecAuthBody: 'Whether the token creator can still mint new tokens (mint authority) or freeze tokens in anyone’s wallet (freeze authority). Ideally both are revoked.',
+    howtoSecHolders: 'Holder distribution',
+    howtoSecHoldersBody: 'A donut chart showing how much of the supply sits in a few wallets. Tap "Show more" to see the top 10 holder list.',
+    howtoSecLiq: 'Liquidity',
+    howtoSecLiqBody: 'How much liquidity is locked or burned, and who the lockers are. Locked liquidity cannot be withdrawn by the token creator.',
+    howtoSecMarket: 'Market data',
+    howtoSecMarketBody: 'Price, market cap, FDV, and 24h volume from the token’s largest DEX pool, via DexScreener.',
+    howtoSecLinks: 'External links',
+    howtoSecLinksBody: 'Links to RugCheck, DexScreener, and Solscan so you can verify everything at the original sources.',
+    howtoTipsTitle: 'Tips',
+    howtoTip1: 'Check before you buy — this report is an early screening step, not a guarantee that a token is safe.',
+    howtoTip2: 'Scores can change over time; re-check before making a decision.',
+    howtoTip3: 'If you see "Incomplete data", there is not enough data for a verdict — it does not mean the token is safe.',
+    aboutTitle: 'About Us',
+    aboutSub: 'Meet SolSafe and the person behind it.',
+    aboutWhatTitle: 'What is SolSafe',
+    aboutWhatBody: 'SolSafe is a free tool to check a Solana token’s safety before you buy. Paste a mint address and within seconds you can see its risk score, holder distribution, liquidity status, and market data.',
+    aboutMadeTitle: 'Made by minaverse',
+    aboutMadeBody: 'SolSafe is made by minaverse (Karina) as an open-source project on GitHub. The source code is open — feel free to read, use, and build on it.',
+    aboutDataTitle: 'Data sources',
+    aboutDataBody: 'Data comes from two free public APIs: RugCheck for risk scores and on-chain data, and DexScreener for market data. All API calls happen directly from your browser.',
+    aboutPrinciplesTitle: 'Our principles',
+    aboutPrinciple1: 'Client-side — no server, everything runs in your browser.',
+    aboutPrinciple2: 'Read-only — the app only reads public data and never changes anything.',
+    aboutPrinciple3: 'No wallet — no need to connect any wallet.',
+    aboutPrinciple4: 'No account — no sign-up or sign-in.',
+    aboutPrinciple5: 'No data collection — your check history stays on your own device.',
+    aboutPrinciple6: 'Free — no cost, no API key, no ads.',
+    aboutDisclaimerTitle: 'Disclaimer',
+    aboutDisclaimerBody: 'SolSafe is only an early screening step based on public data. Scores can change and never guarantee that a token is safe. This is not financial advice — always do your own research.',
     holdersTitle: 'Holder distribution',
     holdersWhy: 'If supply is concentrated in a few wallets, a coordinated sell-off by them can crash the price.',
     holdersEmpty: 'RugCheck has no holder data for this token.',
@@ -360,7 +440,6 @@ function applyI18n() {
     : 'ID&nbsp;|&nbsp;<span class="lang-active">EN</span>';
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
   renderExampleChips();
-  renderExampleCards();
   renderHistory();
   if (lastResult) renderResult(lastResult);
   else if (!$('#resultArea').dataset.state) renderEmptyHint();
@@ -936,32 +1015,6 @@ function renderExampleChips() {
     wrap.appendChild(chip);
   });
 }
-function renderExampleCards() {
-  var grid = $('#exampleCards');
-  if (!grid) return;
-  grid.innerHTML = '';
-  EXAMPLES.forEach(function (ex) {
-    var card = document.createElement('button');
-    card.type = 'button';
-    card.className = 'card example-card';
-    var name = document.createElement('div');
-    name.className = 'ex-symbol';
-    name.textContent = ex.symbol;
-    var sub = document.createElement('div');
-    sub.className = 'ex-name';
-    sub.textContent = ex.name;
-    var mint = document.createElement('div');
-    mint.className = 'ex-mint';
-    mint.textContent = ex.mint;
-    var cta = document.createElement('div');
-    cta.className = 'ex-cta';
-    cta.textContent = t('checkExample') + ' →';
-    card.append(name, sub, mint, cta);
-    card.addEventListener('click', function () { runCheck(ex.mint); });
-    grid.appendChild(card);
-  });
-}
-
 /* ---------------- init ---------------- */
 document.addEventListener('DOMContentLoaded', function () {
   lang = initLang();

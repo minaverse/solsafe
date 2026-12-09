@@ -30,9 +30,13 @@
           <span data-i18n="navHistory">Riwayat</span>
           <span class="nav-badge" id="historyCount" hidden>0</span>
         </button>
-        <button class="nav-item" data-view="examples" type="button">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
-          <span data-i18n="navExamples">Contoh Token</span>
+        <button class="nav-item" data-view="howto" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span data-i18n="navHowto">Cara Menggunakan</span>
+        </button>
+        <button class="nav-item" data-view="about" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12.01" y2="16"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          <span data-i18n="navAbout">Tentang Kami</span>
         </button>
       </nav>
 
@@ -85,13 +89,109 @@
         </div>
       </section>
 
-      <!-- ======= VIEW: CONTOH TOKEN ======= -->
-      <section id="view-examples" class="view" hidden>
+      <!-- ======= VIEW: CARA MENGGUNAKAN ======= -->
+      <section id="view-howto" class="view" hidden>
         <header class="page-head">
-          <h1 data-i18n="examplesViewTitle">Contoh token</h1>
-          <p data-i18n="examplesViewSub">Klik salah satu untuk langsung memeriksa.</p>
+          <h1 data-i18n="howtoTitle">Cara Menggunakan</h1>
+          <p data-i18n="howtoSub">Tiga langkah mudah memeriksa token sebelum membeli.</p>
         </header>
-        <div id="exampleCards" class="example-grid"></div>
+
+        <div class="card">
+          <ol class="steps">
+            <li>
+              <h3 data-i18n="howtoStep1Title">Tempel alamat mint</h3>
+              <p data-i18n="howtoStep1Body">Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu contoh: SOL, BONK, atau JUP.</p>
+            </li>
+            <li>
+              <h3 data-i18n="howtoStep2Title">Tekan "Cek Keamanan"</h3>
+              <p data-i18n="howtoStep2Body">Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener.</p>
+            </li>
+            <li>
+              <h3 data-i18n="howtoStep3Title">Baca skor beserta flag-nya</h3>
+              <p data-i18n="howtoStep3Body">Skor 0 berarti risiko terendah dan 100 berarti risiko tertinggi. Jangan baca skor sendirian — selalu lihat daftar flag di bawahnya.</p>
+            </li>
+          </ol>
+        </div>
+
+        <div class="card">
+          <h2 class="card-title" data-i18n="howtoSectionsTitle">Memahami tiap bagian laporan</h2>
+          <dl class="explain-list">
+            <div class="explain-item">
+              <dt data-i18n="howtoSecRisks">Risiko terdeteksi</dt>
+              <dd data-i18n="howtoSecRisksBody">Sinyal yang ditemukan RugCheck dari data on-chain token ini — misalnya mint authority masih aktif atau metadata masih bisa diubah.</dd>
+            </div>
+            <div class="explain-item">
+              <dt data-i18n="howtoSecAuth">Otoritas token</dt>
+              <dd data-i18n="howtoSecAuthBody">Apakah pembuat token masih bisa mencetak token baru (mint authority) atau membekukan token di wallet siapa pun (freeze authority). Idealnya keduanya sudah dicabut.</dd>
+            </div>
+            <div class="explain-item">
+              <dt data-i18n="howtoSecHolders">Sebaran holder</dt>
+              <dd data-i18n="howtoSecHoldersBody">Grafik donat yang menunjukkan seberapa besar suplai dipegang segelintir wallet. Ketuk "Lihat selengkapnya" untuk melihat daftar 10 holder teratas.</dd>
+            </div>
+            <div class="explain-item">
+              <dt data-i18n="howtoSecLiq">Liquidity</dt>
+              <dd data-i18n="howtoSecLiqBody">Berapa persen liquidity yang terkunci atau dibakar, dan siapa saja locker-nya. Liquidity yang terkunci tidak bisa ditarik pembuat token.</dd>
+            </div>
+            <div class="explain-item">
+              <dt data-i18n="howtoSecMarket">Data pasar</dt>
+              <dd data-i18n="howtoSecMarketBody">Harga, market cap, FDV, dan volume 24 jam dari pool DEX terbesar token ini, diambil dari DexScreener.</dd>
+            </div>
+            <div class="explain-item">
+              <dt data-i18n="howtoSecLinks">Tautan keluar</dt>
+              <dd data-i18n="howtoSecLinksBody">Tautan ke RugCheck, DexScreener, dan Solscan supaya kamu bisa memverifikasi sendiri di sumber aslinya.</dd>
+            </div>
+          </dl>
+        </div>
+
+        <div class="card tips-card">
+          <h2 class="card-title" data-i18n="howtoTipsTitle">Tips</h2>
+          <ul class="tips-list">
+            <li data-i18n="howtoTip1">Cek dulu sebelum membeli — laporan ini screening awal, bukan jaminan token aman.</li>
+            <li data-i18n="howtoTip2">Skor bisa berubah dari waktu ke waktu; cek ulang sebelum mengambil keputusan.</li>
+            <li data-i18n="howtoTip3">Kalau muncul "Data tidak lengkap", datanya belum cukup untuk memberi verdict — bukan berarti token itu aman.</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: TENTANG KAMI ======= -->
+      <section id="view-about" class="view" hidden>
+        <header class="page-head">
+          <h1 data-i18n="aboutTitle">Tentang Kami</h1>
+          <p data-i18n="aboutSub">Kenalan dengan SolSafe dan orang di baliknya.</p>
+        </header>
+
+        <div class="card info-card">
+          <h2 class="card-title" data-i18n="aboutWhatTitle">Apa itu SolSafe</h2>
+          <p data-i18n="aboutWhatBody">SolSafe adalah alat gratis untuk memeriksa keamanan token Solana sebelum membeli. Tempel alamat mint, dan dalam hitungan detik kamu bisa melihat skor risiko, sebaran holder, status liquidity, dan data pasar token tersebut.</p>
+        </div>
+
+        <div class="card info-card">
+          <h2 class="card-title" data-i18n="aboutMadeTitle">Dibuat oleh minaverse</h2>
+          <p data-i18n="aboutMadeBody">SolSafe dibuat oleh minaverse (Karina) sebagai project open-source di GitHub. Kode sumbernya terbuka — silakan dilihat, dipakai, dan dikembangkan.</p>
+          <p><a class="link-btn" href="https://github.com/minaverse/solsafe" target="_blank" rel="noopener">github.com/minaverse/solsafe ↗</a></p>
+        </div>
+
+        <div class="card info-card">
+          <h2 class="card-title" data-i18n="aboutDataTitle">Sumber data</h2>
+          <p data-i18n="aboutDataBody">Data diambil dari dua API publik gratis: RugCheck untuk skor risiko dan data on-chain, serta DexScreener untuk data pasar. Semua panggilan API dilakukan langsung dari browser kamu.</p>
+        </div>
+
+        <div class="card info-card">
+          <h2 class="card-title" data-i18n="aboutPrinciplesTitle">Prinsip kami</h2>
+          <ul class="principles-list">
+            <li data-i18n="aboutPrinciple1">Client-side — tidak ada server, semua berjalan di browser kamu.</li>
+            <li data-i18n="aboutPrinciple2">Read-only — aplikasi hanya membaca data publik, tidak pernah mengubah apa pun.</li>
+            <li data-i18n="aboutPrinciple3">Tanpa dompet — tidak perlu menghubungkan wallet apa pun.</li>
+            <li data-i18n="aboutPrinciple4">Tanpa akun — tidak perlu daftar atau masuk.</li>
+            <li data-i18n="aboutPrinciple5">Tanpa pengumpulan data — riwayat cek hanya tersimpan di perangkatmu.</li>
+            <li data-i18n="aboutPrinciple6">Gratis — tanpa biaya, tanpa API key, tanpa iklan.</li>
+          </ul>
+        </div>
+
+        <div class="card info-card">
+          <h2 class="card-title" data-i18n="aboutDisclaimerTitle">Disclaimer</h2>
+          <p data-i18n="aboutDisclaimerBody">SolSafe hanya screening awal berdasarkan data publik. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.</p>
+        </div>
       </section>
 
       <footer class="footer">

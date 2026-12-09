@@ -339,14 +339,35 @@ body {
 .history-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .empty-state { color: var(--muted); text-align: center; padding: 22px 10px; }
 
-/* ---------- Examples ---------- */
-.example-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
-.example-card { text-align: left; cursor: pointer; transition: transform .15s ease, box-shadow .15s ease; }
-.example-card:hover { transform: translateY(-2px); }
-.example-card .ex-symbol { font-size: 20px; font-weight: 800; }
-.example-card .ex-name { color: var(--muted); font-size: 14px; }
-.example-card .ex-mint { margin-top: 8px; color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; word-break: break-all; }
-.example-card .ex-cta { margin-top: 12px; color: var(--accent); font-size: 14px; font-weight: 600; }
+/* ---------- Halaman info (Cara Menggunakan / Tentang Kami) ---------- */
+.card-title { margin: 0 0 12px; font-size: 18px; }
+.info-card p { margin: 0 0 10px; }
+.info-card p:last-child { margin-bottom: 0; }
+
+.steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; counter-reset: step; }
+.steps li { position: relative; padding-left: 48px; }
+.steps li::before {
+  counter-increment: step; content: counter(step);
+  position: absolute; left: 0; top: 0;
+  width: 32px; height: 32px; border-radius: 50%;
+  background: var(--accent); color: var(--on-accent);
+  display: grid; place-items: center;
+  font-size: 15px; font-weight: 800;
+}
+.steps h3 { margin: 0 0 4px; font-size: 16px; }
+.steps p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.explain-list { margin: 0; display: flex; flex-direction: column; gap: 16px; }
+.explain-item dt { font-size: 15px; font-weight: 700; }
+.explain-item dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
+
+.tips-card { background: var(--accent-soft); border-color: transparent; }
+.tips-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.tips-list li::marker { color: var(--accent); }
+
+.principles-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.principles-list li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.principles-list li::before { content: "✓"; flex: 0 0 auto; color: var(--good); font-weight: 800; }
 
 /* ---------- Footer ---------- */
 .footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
