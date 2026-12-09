@@ -1080,27 +1080,41 @@ function marketSection(r) {
   return html + '</div>';
 }
 
-/* Baris ikon tautan di bawah nama + mint token (Fase 6): Solscan selalu,
- * X hanya bila URL twitter ada di socials pair utama DexScreener, "Beli di
- * DEX" hanya bila pair utama ada (tautan ke halaman pair DexScreener).
- * Ikon 18px inline SVG, label dwibahasa; buka di tab baru. */
-var ICON_SOLSCAN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
-var ICON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
-var ICON_DEX = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>';
+/* Baris ikon tautan di bawah nama + mint token (Fase 6, revisi logo):
+ * Solscan selalu, X hanya bila URL twitter ada di socials pair utama
+ * DexScreener, "Beli di DEX" hanya bila pair utama ada (tautan ke halaman
+ * pair DexScreener). Ketiga tombol tampil sebagai ikon-logo saja (tanpa
+ * teks terlihat); label dwibahasa hanya di title/aria-label.
+ * Solscan = logo resmi Solscan (mark kaca pembesar: cincin teal + titik
+ * ungu, latar transparan), diambil dari docs.solscan.io. DexScreener =
+ * logo resmi DexScreener (mark elang putih di atas tile hitam), diambil
+ * dari docs.dexscreener.com (dan sama dengan avatar org GitHub resmi
+ * DexScreener). X = logo X (path SVG, tidak diubah).
+ * Kedua logo PNG di-inline sebagai data URI base64 (bukan file terpisah)
+ * karena jalur push snapshot GitHub hanya menerima konten UTF-8; artwork
+ * base64 ini adalah salinan persis file resmi (128x128). File sumber PNG
+ * tersimpan lokal di assets/solscan-logo.png dan
+ * assets/dexscreener-logo.png (bukan bagian dari push ini).
+ * Buka di tab baru. */
+var LOGO_SOLSCAN = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAABblBMVEVHcEwA5bYA5bQA5rQA6bQA47MA5rQA57MA57UA57QA6LQA57QA57QA5rQA57QA6LQA5rTHSuMA6LQA6LQA6bQA57QA57PHTOMA57QA57QA6LQA6LQA6LQA6LTHSuMA57QA6LQA6LQA6bQA6LQA6LQA57QA6LQA57QA6LQA6bQA6LQA6LQA6LQA6LQA6LQA6LTHSuMA6LQA6LQA6LUA6LQA6LUA57QA6LQA6LUA6LTHSuO0UNgA6LTHSuMA6LQA6bTHSuMA6LQA6LQA6LQA6LQA6LQA6LUA6LTGSuPHSuMA6LTHSuMA6LTISuAA6LQA6LTHSuMA6bQA6bQA6bQA6bQA6LQA6LQA6LTHS+MA6LQA6LTISuAA6LUA6LTHSuMA6LTHSuTHSuPHS+MA6LTGSuLHSuPGS+PHSePHSuPHSuPGSuLHSuPHSuPHSuPHSuPHSuPHSuPHSuPHSuHHSuPGjuAA6LTHSuMA6LQA6bTHSuTb7KiYAAAAdXRSTlMAAQMF+AIKExAW/A0YBwjpDP7vVvMxIQUoG3PdP6z7LUlg0P1uJVs1ePFplOegpU7qzETgneweUTip+AHJC8L24sVkvH3ks/tJ8LD0mRM8gYS/2NXTuY6LJJeIAraRxtvSlkCFZ74qcaJUOXqotjJd2Y8bzAJ44PYnAAADBUlEQVR42u2a208TQRTGdwu0C0IpIrGQGqolCI0XNhWsIU1tTZAXCBWIJio+GBMf1KjJTPzztTFp0t3ZmTmX3Qk632vPme+3c9nunJkg8PLy8vLyusaKhiMxVjyM5gq27gqVNosxX/olNFrM216YtZSf+6Ww03k+9iNhrz6//R0B0z6v/YGAa4vPfk7gVGfynxVoFbXy8iToCprKRP8NQVWH5H9TMMjV8DMQCOGWQAi3BLuMAAt5zP9OFP6NDKNzI8EzsP9Q19ws/IX5mHECbKM6jc2/isxr8fh3TZnNzNRXAP8KpR85BiGjhYpd9jyZoEF9AioAfRrTCDr0ZRSSADiWMYVgmeffBA/A9W+GJYgVaeuqwK9yos+q3zeRAHZpJzKhN1xdULNJStmP1eMZTEXO3WTMnlTqeTKurWjsAAGQDJGZYuiCurHocSg1OpyOXYMDmDOkVvD+NGY8hPgnCRQ1lQEUYPr37yaAPVoXbBi+pHrSqBMSQDq8BBqA1CBUyADQDpDyp6HFLgFASnAXAMfANUBZH31mB/AJD9DQ74KkhHdBHQQw0Jd4MAAlEADLFDBOAg/gAUAAoWuAWrEA6WLTeypAGQSwqo8+tvOf2qYcgQBu/Pf/hiaA2zb+PV6AVdonmbFF4Hf8W2gH9IHfhDum+B8m/yviziQdf0HZmDQYALi3Zi/AANsAAsReO6GnrrfnqpzXyZiMr+MvybhTJgBFjs3jI0s0TbusnrlChK3TqbIaqsBvKxP3Y+ti6SPkYRmmUFliPXBgOniMbdIWlAQhCwGl2I8hqOJO0hmPX2dwTTASrKOuWQ0yCE4RBLc4D51QnbCLSW5nEnzEL4WYtoInamIJ+C4v3EMRAHMi/XWAtXRGX3OyjZk9bfO1iNFi9c/baaa2Y56mLcTs3Xd5e8s4DTyBVi//JYIjHMGTwHUnxM4JPjgnYFwL2ZdStGoxEuDudQasAr+Y6wG3Hjh8/Mw6aqH2Y923sp8P8lS7uNcwYlm2gsJUShX03pUDLy8vLy+va6nfmgk6gEF0hvcAAAAASUVORK5CYII=';
+var LOGO_DEXSCREENER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAAAAADmVT4XAAANmElEQVR42u1baZRV1ZX+9jnnMRWDFGEQQUBABBetCF3gQrRVUNNqBieSkGgvcYi0nTTaiUsbojaJrrSJ0GFpryRkmagJwbZ1dUejcUqUQcQYmxhsZFJARimRAqqpd8/ZX/+497169eq9qvduAfXH86fWeveeu7+zp7OnAj5dn65OXpJ6o4iAIOO/yuMJQIyoFv9mmQqEpKCOAKDXKaeMHDKwtkYa9+/Zufn9LfUAjAk81gDEBOCEKedOHjeoxe8fb1jz6qrdgKUeU42xQPcvPLqTJOmjKPLeex9FXkmy/qmv1gLWHDv6Fhg0fyPJEHlVFi71kSe54wenAlaOjYkYQf8FH5HBt6RdAMKThx4eBdijYmmma4utDnLLDjIKbGNpRB64u6YFEwQ2k4q+mVkLU6D7E14lI2U7SyPyLxdBCna6WV3SMMFg2tOSQ2CAWxvp2yWfg/B9lxODsXjo+iKZVIxg+W8zcALAouaXpGeFKwS+MgQuFhwW7chISp2v42ujAWccTn6jAu4XrIgfTELGOEH/X3NWOgYAFstY/80aAGM2M2JVK+InFwHAl7bwLZfWMxgZ2UC+N2/K9F2Vsz+3PJtmTvzmalIvSMsAwOJbPBJLlVWvWGJNfCQ9fYi1y5n1qsoUS5U+0q0nmA74ZoNRB0Iq6jmL1PM7wAAAFldVq36FK8u7YmtMvxzuYzYt/Yj/0VH6EIcn0vLA880a0+GbUUy3lekQeG4ZjI4GB0Zg0G9tGgSe+8bCFtxKKQMCgcWQTdUj8Kyviw1AOmID35gGC4sRVbtiz/o6OBgMvzc9AiP9/m99dyuwGLauOgSe++rgAIffcLzY1CY4n3wEDrDo/0Y1CCK+f0ZM/07qr9O6IpE+uzTLb8QI+jxb+YWc5f8Mj+n/Lb0eOTWlLThcT69eL4EDDNxPGUKFEdFzfWEBi3H7Q4j4QEpvZOR19Qy6/0wYwAjuqCgoCsqHLCxg0H8jAwN39EK6mPDMoCQ9t50CA4jF5/a1rwgRs3MgBhBTu4aepOfVqVjg8L2YnOf6HiIAHMa8Tt9eWL5pWhyUGzwT74/0yVRqKPKnmONef5ukWxZdF7EtJnhy2WeS41osjPcrPzohhQwMRmdzQj07H2MDX9hWlgnq2fB1NL97YkMcyQRenIIFDtcmDOCq2IxEALE48Zf5/ER9FOUyUzIiXxoHI0j8v8UvEhnwvhRK4PBwbvvtcLFLt3GCesUG0is1bxJeSa/c+3XAxXwCACuX5Y7wcgpPIFiZiFDrYGHxxWU1MRCDPt87REZkduWPvn37Ay8dJKNA/emQ+OgO8tDtsDAY1EAlqdzRo/pCBHrsSHbv7weBwy+4dnJMwQKnPR7x4INj4ndPvnM3+fzZMYeMxagX+YYIAFnLQFIZVe8MDUZmqSQDN3WBQORtz6ZvC1ysCTjrh+MBcc45Awx+8LNJWcAB19XT7+sLgcFLMRMDq88NLM5mosLrHUQg6xiRr05IzmnQXAuRRDKAFQx7gozYMAACi+dzSvC1slpYnjN9obEsencDaLldhf7c1xf0CmKhapwJCuOcFXpxlgpjg9z61tWBRvfsF0LRO/4UMSCFEXw550ayo2FgcQ2blJ7835n5ICeJOJudxAWrSE828W44CGp2xlyMeG/Vdujwd8nNE3GWOMDIUoYoaES+MDVfMpp4/Y1TJRd5jf0VGYXgPV/vbgRWpiT5WcT7OwDA8zlYQExmkeZyvmW9RWBR93uS/OPlsIDJPJDPIZf1hQAOCxO33TEADH4SLCDA5B9vaKQeeGNBnRM4XHuE6n0g58EKZNwdr9YHNn2wdAYggDEDPtajwQF6Lo+NzwCZ4WeMH5jw/9rEF3rP7yR60G/cmSO7J7qRwc9zX+ggAHr+K5yJnUz80MBiQlMuQNKIV8BCXKKTFoBkcFP+Ax0FwIjzEReLxJhY9Y1b0/w86K5aafHYCmaFfF7dYQDquaQ34JoTvaKsOeK8ZgpinMDdw+a8vsMASM/3ZjkAxsZ8Nvid+sI4cFMXiY8eu8cZqwvoHw0A9OSf/3lCj7z/HNLIwiA98Jy8t+867h9Wtgxf2wJQKTCrGD/+u9s3f9i4+C9GjU7pHgqvFzXnrRAIB32n56CRwyxIW/FJK74eVd3QocAjEAATwJa390QQAG8BgFBFwbyKa9o4qA8NW6EgxrSMMAQjJADY966PlNZWc++XW6WaL8baxoMAFCcWxy/9u0Mo4aAzpYoikgJAyRI7tSELCKVn8Td7dgcgOBhKfqxrCgCuBA8YTBcPAK57q9e7ARCI1eqaRqaadlaQzNtzKGx2yi3aSQKVu17OGM9SzZ6qAbTiWoDdO3fKcyCAkC1+qh4EsWb6rI1OQkXybAdAEWhV6x+esChrCcD6VnxmoxWARn416Z6GVs27NHnJvEJnrxH5u7rkRrIGk48UVXCDfjXBbIHRj7NFdyXiY1VHxfncOOeI370mCbyNgZuzh1pcmW6c1ycOjcUB568o7C95/mcKAIsLObD/rhrkq94XryFLVWs2zsq7C8gNWwsvkhdS5AWP5QCoHlg8MqcTInVPsWT3SiPyD5fYfKDc/19258r8nqvLuqLySlib20PU/3wznCbGOWoGsqVcvbgI552RbFKHj5ZsyXkSQW/LKpNDwer8jark46cmCgjBwCdZsofgueI05BkwcGE2Lyflzp5VZqcC915zn0aVh+6vbdbyeaUQRPxJJjY3a9Bt7u6CPo/y8ElVA6itL1Q0T26bk4n10Fjc0BpBxHshSXqMq98parLqhCrTY4PTfAtN14h86/KECRncUFy1jLggtlILnPNisZp6frZKM7C4oLhTpp58ZiIkjvnnt6xVeT6a67GOeIStKpoRb6nSGTrc2LoaFgKb5sWlIoenC6O+wLXdbFw4mP0x1bfWjx9WDeCBUuU4r1wqRgAjn9nRfEz1R86ABeCwoGQZz/OZqkXwTMmyrGa5BA6Aw8zmFzzvSX68o/R8QeC7tiozEGQ2lOmWZjk3qZa9nM9edUt3I4DFZWUq6spDg6sCYDDiCLVMNTI7IS6FT8rJwPMrsIAxA3drmRpm4N9UJQOLS8u2iz3/6KwAFk/H4g58x8XFs6Vly7gR51alhQ53ly8JR7wVDrAyNT6v5+y4p3FRW3uWVsUBk6tvlZ6P2NtPDGCwip4M3NFLBDBubRt7uCFThRIIeu1uo2PveR8s4HAdPRnx+zEDvtJmO8OPrcIZW0xra2JA9ZMBYiDos5dKjU6HASSzXkNbfYzZpZXAlObA+WgjupfQZw4NaA/8N0KQ1euMwvKKMdrmEaeDVajAa22yM+iuuEw2gyHiHDhAZI22uYXbKy9YGww9TG27L3kTHARdt5CNQ2FgcV47Yx6B55W0A1OyXXZRDy8Ayo/m8WYTQNf0LLBiu1EAt5QVWjznqLi0Yg5Y/Bd9HIpp2fOcAwuLGeTfw8FgyKFygybJVwLXOalUAoMPUslAriuHIOISWAh6fBhGwMDhn8o5IeWmQ/FxdEqFvsjhJkZkxMareu8p0yxNOmEOT6yLe4pvl1EB9U1jJu+Mv7eoQm9ssJyeETf+NXKNq1JqOAsOFrPvg4NFnZZl1f3A8BWMNHBbZXZg8Fde1fO5AchYvFIGgddnYSDodxKkoCzd2mA315gMui5hCJ5XiqtIAgvZRD5oYGFx+pGW4WXO2JWHT8qbkHTZlJNAUbTseTksDHBbYBOfr8Qbi5ywJ+KR2UlXpkWOWjCiRc8bxcXNxAInUGQ4uaxULC7ew2x2bAWzDA5zyA+m5vIgW7OpwMWr6msJBd98HocfJSiVaw4UaKOGhmHJEIvDqDepiyuwA2P/zJcH5/XV4tKCmrHyBrM+18o5PCRBkJdACJ/0md7YjMDztvyHHHo8xvp+7Q7VWHyJi10BUIsnm2M/fx1wYb6TMjvWKYtzEpqec4Bz65sbDX/KNKexBvgWv9ueJYr0Wndbi9kfIycn82yBTZ+Dc3gsJhDxqRinw/25Pv9qYzOo25vwyOvUQpaLxVXbh7ejhwYXXoaWLtPhH5M5hIZLkIExg+pD3A/9OM7gxSQNUu8nwcJh7PuMSHr+uEjkDnUz25WBK9YTsfYtenrWT4EDYHFz7sCfj6dLTo8t1fPfkuxgxAZGDGFXv+JRQosKZstMiSZq8BE/nBjLT6xZRU8y0p/EkdlcRiSDftgnaZfgxDcZeV7bWufTjtP8O7l5VE5/LM6KvJKBm7tAYPBiIqJrcgQtaleRr3RslLEQtul7YOOwZv21iedV1sEKBh2k5tuLuTd6vsCxctTm7A2mDys4jpjeWzXEvSzncDU9qaFxdAFBg95X4KgN2cd9yBZacSU96bkSxuFnGpG+sG2FZA7vKK6i/1qw+A09lY1DIV3fZ2DQd7u2LJ2JxTFcRkYeCkrPWcCUWAMuxDGl2Now7qRnxMeB+Yzo+ejxpQ+xXd+hV+6owUr6EOoHGXNcAcDifHoNnFLbRPW8+TgzAPGYko94x+X0nqvEyvEGYMzAj0LElU/T++is488AwOJGemqg58LOoA9YWU5PBt3W20inAMCZWa/0vLJzGABY/IBR9TXIo+gMTK8P1B8eKaaTAMDii+SdHZ7g7xCCl7ZmrHQeACPjpsGgc5d0LnnT2ef/dH26Orz+H9Da8lwnuwd2AAAAAElFTkSuQmCC';
+var ICON_SOLSCAN = '<img class="token-link-logo" data-logo="solscan" src="' + LOGO_SOLSCAN + '" alt="" width="20" height="20">';
+var ICON_X = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
+var ICON_DEX = '<img class="token-link-logo" data-logo="dexscreener" src="' + LOGO_DEXSCREENER + '" alt="" width="20" height="20">';
 
 function tokenLinksHtml(r) {
   var html = '<a class="token-link" href="https://solscan.io/token/' + encodeURIComponent(r.mint) +
     '" target="_blank" rel="noopener" title="' + esc(t('linkSolscan')) + '" aria-label="' + esc(t('linkSolscan')) + '">' +
-    ICON_SOLSCAN + '<span>' + esc(t('linkSolscan')) + '</span></a>';
+    ICON_SOLSCAN + '</a>';
   if (r.market && r.market.twitterUrl) {
     html += '<a class="token-link" href="' + esc(r.market.twitterUrl) +
       '" target="_blank" rel="noopener" title="' + esc(t('linkTwitter')) + '" aria-label="' + esc(t('linkTwitter')) + '">' +
-      ICON_X + '<span>X</span></a>';
+      ICON_X + '</a>';
   }
   if (r.market && r.market.url) {
     html += '<a class="token-link" href="' + esc(r.market.url) +
       '" target="_blank" rel="noopener" title="' + esc(t('linkBuyDex')) + '" aria-label="' + esc(t('linkBuyDex')) + '">' +
-      ICON_DEX + '<span>' + esc(t('linkBuyDex')) + '</span></a>';
+      ICON_DEX + '</a>';
   }
   return html;
 }

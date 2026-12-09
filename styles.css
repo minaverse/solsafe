@@ -265,18 +265,19 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 .mint-line button:hover { color: var(--accent); border-color: var(--accent); }
 
-/* ---------- Fase 6: tautan ikon di bawah nama token ---------- */
+/* ---------- Fase 6: tautan ikon di bawah nama token (logo-only, revisi) ---------- */
 .token-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
 .token-link {
-  display: inline-flex; align-items: center; gap: 6px;
-  padding: 7px 12px;
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0;
   border: 1px solid var(--border); border-radius: 999px;
   background: var(--card); color: var(--text);
-  font-size: 13px; font-weight: 600; text-decoration: none;
+  text-decoration: none;
   transition: border-color .15s ease, color .15s ease;
 }
 .token-link:hover { border-color: var(--accent); color: var(--accent); }
 .token-link svg { flex: 0 0 auto; }
+.token-link img.token-link-logo { display: block; width: 20px; height: 20px; border-radius: 4px; }
 
 .verdict {
   display: flex; align-items: center; gap: 18px;
