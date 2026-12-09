@@ -16,6 +16,7 @@ Live: https://minaverse.github.io/solsafe/
 - **Market data** — price, market cap, FDV, 24h volume, main pair, and pair age from DexScreener.
 - **Live price & price chart** — candle chart (1H / 4H / 1D) from GeckoTerminal with a live price that refreshes every 30 seconds. Tokens without a DEX pool show "chart not available" instead.
 - **Result page** — every check opens on its own full page (shareable via `?mint=…`, browser back button works). Right under the token name there are quick links: Solscan, the token's X/Twitter (only when the pair lists one), and "Buy on DEX" (opens the main pair on DexScreener).
+- **Collapsible sidebar** — on desktop the sidebar collapses to icons only (preference saved); on mobile it opens as an off-canvas drawer from a hamburger button.
 - **Trending Tokens** — the Solana tokens with the most trading activity right now, with 1H / 6H / 24H filters; tap "Check" on any row to check that token. Trending is not a safety signal. Data: GeckoTerminal.
 - **Settings** — language, light/dark theme, default chart timeframe, live-price auto-refresh on/off, and clear-history, all saved on your device.
 - **Bilingual UI** — Indonesian and English, with a toggle (default: Indonesian).

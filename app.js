@@ -89,6 +89,10 @@ var I18N = {
     navHowto: 'Cara Menggunakan',
     navAbout: 'Tentang Kami',
     navSettings: 'Setting',
+    menuOpen: 'Buka menu',
+    menuClose: 'Tutup menu',
+    sidebarCollapse: 'Perkecil sidebar',
+    sidebarExpand: 'Perluas sidebar',
     backBtn: 'Kembali',
     checkTitle: 'Cek Token',
     checkSub: 'Tempel alamat mint token Solana, lihat skor risikonya dalam hitungan detik.',
@@ -279,6 +283,10 @@ var I18N = {
     navHowto: 'How to Use',
     navAbout: 'About Us',
     navSettings: 'Settings',
+    menuOpen: 'Open menu',
+    menuClose: 'Close menu',
+    sidebarCollapse: 'Collapse sidebar',
+    sidebarExpand: 'Expand sidebar',
     backBtn: 'Back',
     checkTitle: 'Check a Token',
     checkSub: 'Paste a Solana token mint address and see its risk score in seconds.',
@@ -580,6 +588,7 @@ function applyI18n() {
   });
   try { localStorage.setItem(LANG_KEY, lang); } catch (e) { /* ignore */ }
   renderSettings();
+  renderSidebarControls();
   renderExampleChips();
   renderHistory();
   if (lastResult) renderResult(lastResult);
@@ -603,6 +612,71 @@ function getDefaultChartTf() {
 }
 function isAutoRefreshEnabled() {
   return getStored(AUTO_REFRESH_KEY) !== '0';
+}
+
+/* ---------------- sidebar: collapse desktop + off-canvas mobile (Fase 7) ---------------- */
+var SIDEBAR_KEY = 'solsafe-sidebar-collapsed';
+
+function isDesktopNav() {
+  return window.matchMedia('(min-width: 901px)').matches;
+}
+
+function renderSidebarControls() {
+  var sidebar = document.querySelector('.sidebar');
+  var collapsed = sidebar && sidebar.classList.contains('collapsed');
+  var collapseBtn = $('#collapseBtn');
+  if (collapseBtn) {
+    collapseBtn.setAttribute('aria-expanded', String(!collapsed));
+    collapseBtn.setAttribute('aria-label', t(collapsed ? 'sidebarExpand' : 'sidebarCollapse'));
+    var label = collapseBtn.querySelector('span');
+    if (label) label.textContent = t(collapsed ? 'sidebarExpand' : 'sidebarCollapse');
+  }
+  var menuBtn = $('#menuBtn');
+  if (menuBtn) {
+    var open = sidebar && sidebar.classList.contains('open');
+    menuBtn.setAttribute('aria-expanded', String(open));
+    menuBtn.setAttribute('aria-label', t(open ? 'menuClose' : 'menuOpen'));
+  }
+  var closeBtn = $('#sidebarCloseBtn');
+  if (closeBtn) closeBtn.setAttribute('aria-label', t('menuClose'));
+}
+
+function applySidebarCollapsed() {
+  var sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+  sidebar.classList.toggle('collapsed', getStored(SIDEBAR_KEY) === '1');
+  renderSidebarControls();
+}
+
+function setSidebarCollapsed(collapsed) {
+  setStored(SIDEBAR_KEY, collapsed ? '1' : '0');
+  applySidebarCollapsed();
+}
+
+function openMobileNav() {
+  var sidebar = document.querySelector('.sidebar');
+  var backdrop = $('#sidebarBackdrop');
+  if (!sidebar) return;
+  sidebar.classList.add('open');
+  if (backdrop) backdrop.hidden = false;
+  document.body.classList.add('nav-open');
+  renderSidebarControls();
+}
+
+function closeMobileNav() {
+  var sidebar = document.querySelector('.sidebar');
+  var backdrop = $('#sidebarBackdrop');
+  if (!sidebar) return;
+  sidebar.classList.remove('open');
+  if (backdrop) backdrop.hidden = true;
+  document.body.classList.remove('nav-open');
+  renderSidebarControls();
+}
+
+function toggleMobileNav() {
+  var sidebar = document.querySelector('.sidebar');
+  if (sidebar && sidebar.classList.contains('open')) closeMobileNav();
+  else openMobileNav();
 }
 
 /* ---------------- views & navigasi ---------------- */
@@ -1851,9 +1925,30 @@ document.addEventListener('DOMContentLoaded', function () {
   lang = initLang();
   applyTheme(initTheme());
   applyI18n();
+  applySidebarCollapsed();
 
   document.querySelectorAll('.nav-item').forEach(function (btn) {
-    btn.addEventListener('click', function () { showView(btn.getAttribute('data-view')); });
+    btn.addEventListener('click', function () {
+      showView(btn.getAttribute('data-view'));
+      closeMobileNav(); /* di mobile, memilih tab menutup sidebar */
+    });
+  });
+
+  /* Fase 7: hamburger / tutup / backdrop / collapse / Escape */
+  $('#menuBtn').addEventListener('click', toggleMobileNav);
+  $('#sidebarCloseBtn').addEventListener('click', closeMobileNav);
+  $('#sidebarBackdrop').addEventListener('click', closeMobileNav);
+  $('#collapseBtn').addEventListener('click', function () {
+    var sidebar = document.querySelector('.sidebar');
+    setSidebarCollapsed(!(sidebar && sidebar.classList.contains('collapsed')));
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') closeMobileNav();
+  });
+  /* Kalau viewport membesar ke desktop selagi sidebar mobile terbuka,
+   * tutup off-canvas-nya supaya backdrop tidak tertinggal. */
+  window.addEventListener('resize', function () {
+    if (isDesktopNav()) closeMobileNav();
   });
 
   $('#backBtn').addEventListener('click', function () { goHome(); });
