@@ -36,7 +36,10 @@
  *     { dexId, pairAddress, url, baseToken: {symbol}, quoteToken: {symbol},
  *       priceUsd (string, bisa null), marketCap (number|null),
  *       fdv (number|null), liquidity: {usd}, volume: {h24},
- *       pairCreatedAt (ms epoch|null) }
+ *       pairCreatedAt (ms epoch|null),
+ *       info: { socials: [{type, url}] } (type "twitter" bila ada; BONK:
+ *         https://twitter.com/bonk_inu — RugCheck report TIDAK punya field
+ *         twitter/social sama sekali, jadi DexScreener satu-satunya sumber) }
  *   Pair utama = pair dengan liquidity.usd terbesar.
  *   GET /tokens/v1/solana/{mint} -> ARRAY token, tiap item { priceUsd }
  *     (dipakai polling harga live 30 detik di Fase 4).
@@ -219,6 +222,9 @@ var I18N = {
     howtoSecSettingsBody: 'Atur bahasa, tema terang/gelap, timeframe default chart, dan nyala-mati refresh harga live. Semua pengaturan tersimpan di perangkat ini.',
     linksTitle: 'Tautan keluar',
     linksWhy: 'Verifikasi sendiri di sumber aslinya.',
+    linkSolscan: 'Solscan',
+    linkTwitter: 'X (Twitter)',
+    linkBuyDex: 'Beli di DEX',
     disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal API (gratis, tanpa API key).',
     emptyHint: 'Tempel alamat mint di atas, atau coba salah satu contoh token.',
@@ -406,6 +412,9 @@ var I18N = {
     howtoSecSettingsBody: 'Adjust the language, light/dark theme, default chart timeframe, and live price auto-refresh. All settings are stored on this device.',
     linksTitle: 'External links',
     linksWhy: 'Verify it yourself at the original sources.',
+    linkSolscan: 'Solscan',
+    linkTwitter: 'X (Twitter)',
+    linkBuyDex: 'Buy on DEX',
     disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal APIs (free, no API key).',
     emptyHint: 'Paste a mint address above, or try one of the example tokens.',
@@ -686,10 +695,22 @@ function fetchDex(mint) {
         if (liq > bestLiq) { best = p; bestLiq = liq; }
       });
       if (!best) return null;
+      /* URL X/Twitter token, HANYA bila ada di socials pair utama. Bila
+       * tidak ada, field ini '' dan ikon X disembunyikan (jangan menebak). */
+      var twitterUrl = '';
+      var info = (best.info && typeof best.info === 'object') ? best.info : {};
+      if (Array.isArray(info.socials)) {
+        info.socials.forEach(function (s) {
+          if (s && typeof s.url === 'string' && (s.type === 'twitter' || s.type === 'x') && !twitterUrl) {
+            twitterUrl = s.url;
+          }
+        });
+      }
       return {
         dexId: typeof best.dexId === 'string' ? best.dexId : '',
         pairAddress: typeof best.pairAddress === 'string' ? best.pairAddress : '',
         url: typeof best.url === 'string' ? best.url : '',
+        twitterUrl: twitterUrl,
         priceUsd: (typeof best.priceUsd === 'string' || typeof best.priceUsd === 'number') ? String(best.priceUsd) : null,
         marketCap: typeof best.marketCap === 'number' ? best.marketCap : null,
         fdv: typeof best.fdv === 'number' ? best.fdv : null,
@@ -985,6 +1006,31 @@ function marketSection(r) {
   return html + '</div>';
 }
 
+/* Baris ikon tautan di bawah nama + mint token (Fase 6): Solscan selalu,
+ * X hanya bila URL twitter ada di socials pair utama DexScreener, "Beli di
+ * DEX" hanya bila pair utama ada (tautan ke halaman pair DexScreener).
+ * Ikon 18px inline SVG, label dwibahasa; buka di tab baru. */
+var ICON_SOLSCAN = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
+var ICON_X = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
+var ICON_DEX = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>';
+
+function tokenLinksHtml(r) {
+  var html = '<a class="token-link" href="https://solscan.io/token/' + encodeURIComponent(r.mint) +
+    '" target="_blank" rel="noopener" title="' + esc(t('linkSolscan')) + '" aria-label="' + esc(t('linkSolscan')) + '">' +
+    ICON_SOLSCAN + '<span>' + esc(t('linkSolscan')) + '</span></a>';
+  if (r.market && r.market.twitterUrl) {
+    html += '<a class="token-link" href="' + esc(r.market.twitterUrl) +
+      '" target="_blank" rel="noopener" title="' + esc(t('linkTwitter')) + '" aria-label="' + esc(t('linkTwitter')) + '">' +
+      ICON_X + '<span>X</span></a>';
+  }
+  if (r.market && r.market.url) {
+    html += '<a class="token-link" href="' + esc(r.market.url) +
+      '" target="_blank" rel="noopener" title="' + esc(t('linkBuyDex')) + '" aria-label="' + esc(t('linkBuyDex')) + '">' +
+      ICON_DEX + '<span>' + esc(t('linkBuyDex')) + '</span></a>';
+  }
+  return html;
+}
+
 function linksSection(r) {
   var links = [
     { label: 'RugCheck', url: 'https://rugcheck.xyz/tokens/' + encodeURIComponent(r.mint) },
@@ -1033,9 +1079,28 @@ function chartColors() {
 
 function onChartResize() {
   var el = $('#priceChart');
-  if (chartState.chart && el && el.clientWidth) {
-    chartState.chart.applyOptions({ width: el.clientWidth });
+  if (!chartState.chart || !el) return;
+  /* Lebar dari viewport, BUKAN dari clientWidth .main/chart itu sendiri:
+   * library chart menulis inline width piksel pada #priceChart, dan .main
+   * memakai `margin: 0 auto` sehingga lebarnya fit-content — saat viewport
+   * mengecil (rotasi HP / resize window) .main tertahan selebar chart lama
+   * dan halaman jadi overflow horizontal. Menghitung dari viewport + padding
+   * (sidebar sticky di desktop, statis di mobile) memutus siklus itu.
+   * max-width:100% di CSS jadi jaring pengaman tambahan. */
+  function hPad(node) {
+    if (!node) return 0;
+    var cs = getComputedStyle(node);
+    return (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
   }
+  var vw = document.documentElement.clientWidth;
+  var sidebar = document.querySelector('.sidebar');
+  var sidebarW = 0;
+  if (sidebar && getComputedStyle(sidebar).position === 'sticky') {
+    sidebarW = sidebar.getBoundingClientRect().width;
+  }
+  var mainContent = Math.min(880, vw - sidebarW) - hPad(document.querySelector('.main'));
+  var w = Math.min(el.clientWidth, mainContent - hPad(el.closest('.card')));
+  if (w > 0) chartState.chart.applyOptions({ width: w });
 }
 
 function applyChartTheme() {
@@ -1334,6 +1399,7 @@ function renderResult(r) {
       '<p class="mint-line">' + esc(r.mint) +
         ' <button type="button" id="copyLinkBtn">' + esc(t('copyLink')) + '</button>' +
       '</p>' +
+      '<div class="token-links">' + tokenLinksHtml(r) + '</div>' +
 
       '<div class="verdict ' + levelCls + '">' +
         '<div class="verdict-score">' + norm + '</div>' +
