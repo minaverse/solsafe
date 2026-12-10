@@ -502,6 +502,16 @@ function esc(s) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+/* URL dari API hanya dipakai bila skemanya http(s): esc() mencegah breakout
+ * atribut, tapi URL `javascript:` tetap jalan saat diklik. */
+function safeHttpUrl(u) {
+  if (typeof u !== 'string' || !u) return '';
+  try {
+    var p = new URL(u);
+    return (p.protocol === 'http:' || p.protocol === 'https:') ? u : '';
+  } catch (e) { return ''; }
+}
+
 function shortAddr(a) {
   if (!a) return '';
   return a.length > 14 ? a.slice(0, 6) + '…' + a.slice(-4) : a;
@@ -795,10 +805,11 @@ function fetchDex(mint) {
           }
         });
       }
+      twitterUrl = safeHttpUrl(twitterUrl);
       return {
         dexId: typeof best.dexId === 'string' ? best.dexId : '',
         pairAddress: typeof best.pairAddress === 'string' ? best.pairAddress : '',
-        url: typeof best.url === 'string' ? best.url : '',
+        url: safeHttpUrl(typeof best.url === 'string' ? best.url : ''),
         twitterUrl: twitterUrl,
         priceUsd: (typeof best.priceUsd === 'string' || typeof best.priceUsd === 'number') ? String(best.priceUsd) : null,
         marketCap: typeof best.marketCap === 'number' ? best.marketCap : null,
@@ -847,7 +858,7 @@ function buildLiquidity(summary, full) {
       address: addr,
       programID: typeof l.programID === 'string' ? l.programID : '',
       name: lockerName(typeof l.programID === 'string' ? l.programID : ''),
-      uri: typeof l.uri === 'string' ? l.uri : ''
+      uri: safeHttpUrl(typeof l.uri === 'string' ? l.uri : '')
     };
   });
   return {
@@ -1967,6 +1978,12 @@ function setTrendingTf(tf) {
 }
 
 /* ---------------- check flow ---------------- */
+/* Nomor urut pengecekan: cegah hasil cek lama yang datang belakangan menimpa
+ * hasil cek yang lebih baru (cek A lambat, cek B cepat, lalu A selesai
+ * setelah B — tanpa ini, laporan A yang tampil padahal URL sudah mint B).
+ * Pola yang sama dengan chartState.loadSeq di chart. */
+var checkSeq = 0;
+
 function setCheckingUI(checking) {
   var btn = $('#checkBtn');
   btn.disabled = checking;
@@ -1989,6 +2006,7 @@ function runCheck(mint, opts) {
   }
 
   lastMint = mint;
+  var seq = ++checkSeq;
   holdersExpanded = false; /* tiap cek baru, daftar detail mulai tersembunyi */
   stopChart(); /* hentikan chart & polling hasil sebelumnya */
   input.value = mint;
@@ -2006,6 +2024,7 @@ function runCheck(mint, opts) {
   var dexP = fetchDex(mint).then(function (m) { dexMarket = m; dexSettled = true; return m; });
 
   fetchReport(mint).then(function (result) {
+    if (seq !== checkSeq) return; /* hasil basi: cek yang lebih baru sudah jalan */
     if (dexSettled) { result.market = dexMarket; result.marketPending = false; }
     lastResult = result;
     setCheckingUI(false);
@@ -2022,6 +2041,7 @@ function runCheck(mint, opts) {
       });
     }
   }).catch(function (err) {
+    if (seq !== checkSeq) return; /* cek yang lebih baru sudah jalan */
     lastResult = null;
     setCheckingUI(false);
     renderIncomplete(err && err.code ? err.code : 'network');
