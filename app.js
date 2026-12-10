@@ -1658,7 +1658,7 @@ var TRENDING_TF = { h1: '1H', h6: '6H', h24: '24H' };
 var TRENDING_MIN_MS = 30000;
 var trending = {
   items: [], page: 1, tf: 'h1', loading: false,
-  lastFetch: 0, autoTimer: null, stampTimer: null, hasMore: true, loadSeq: 0
+  lastFetch: 0, autoTimer: null, stampTimer: null, hasMore: true
 };
 /* Hook pengujian otomatis — hanya aktif dengan ?debug=1 (lihat __chart). */
 if (/[?&]debug=1(?:&|$)/.test(location.search)) window.__trending = trending;
