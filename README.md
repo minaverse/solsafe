@@ -27,7 +27,7 @@ Live: https://minaverse.github.io/solsafe/
 ## How to use
 
 1. Open https://minaverse.github.io/solsafe/
-2. Paste a Solana token mint address (for example SOL, BONK, or JUP — or tap one of the example buttons).
+2. Paste a Solana token mint address — or tap one of the trending-token chips under the input (top 3 trending tokens; SOL / BONK / JUP are shown as a fallback if trending data cannot load).
 3. Read the report. Green does not mean "safe": it means RugCheck found few or no issues. Always do your own research.
 
 ## Data sources

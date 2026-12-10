@@ -1,4 +1,6 @@
-/* SolSafe — Fase 1 + Fase 2 + Fase 4 (chart harga live)
+/* SolSafe — Fase 1 + Fase 2 + Fase 4 (chart harga live) + Fase 5 (token
+ * trending & halaman hasil sendiri) + Fase 6/7 (ikon tautan & sidebar
+ * mobile) + Fase 8 (chip contoh = 3 token trending teratas)
  * Client-side, tanpa backend. Data dari RugCheck API, DexScreener API, dan
  * GeckoTerminal API (ketiganya gratis, tanpa key).
  * ATURAN KERAS: kalau data KRITIS RugCheck gagal / timeout / tidak lengkap ->
@@ -100,7 +102,8 @@ var I18N = {
     checkBtn: 'Cek Keamanan',
     checking: 'Memeriksa…',
     invalidFormat: 'Alamat mint tidak valid. Harus 32–44 karakter base58 (tanpa 0, O, I, l).',
-    examplesTitle: 'Coba dengan contoh:',
+    examplesTitle: 'Coba token trending:',
+    examplesTitleFallback: 'Coba dengan contoh:',
     resultTitle: 'Hasil Pemeriksaan',
     scoreLabel: 'Skor risiko',
     scoreHint: '0 = risiko terendah, 100 = risiko tertinggi (RugCheck).',
@@ -138,7 +141,7 @@ var I18N = {
     howtoTitle: 'Cara Menggunakan',
     howtoSub: 'Tiga langkah mudah memeriksa token sebelum membeli.',
     howtoStep1Title: 'Tempel alamat mint',
-    howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu contoh: SOL, BONK, atau JUP.',
+    howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu token trending di bawah kolom.',
     howtoStep2Title: 'Tekan "Cek Keamanan"',
     howtoStep2Body: 'Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener. Hasilnya terbuka di halaman sendiri — ketuk "Kembali" untuk kembali ke halaman utama.',
     howtoStep3Title: 'Baca skor beserta flag-nya',
@@ -231,7 +234,7 @@ var I18N = {
     linkBuyDex: 'Beli di DEX',
     disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal API (gratis, tanpa API key).',
-    emptyHint: 'Tempel alamat mint di atas, atau coba salah satu contoh token.',
+    emptyHint: 'Tempel alamat mint di atas, atau coba salah satu token trending.',
     tokenLabel: 'Token',
     tokensTitle: 'Token Trending',
     tokensSub: 'Token Solana yang paling ramai diperdagangkan saat ini.',
@@ -294,7 +297,8 @@ var I18N = {
     checkBtn: 'Check Safety',
     checking: 'Checking…',
     invalidFormat: 'Invalid mint address. Must be 32–44 base58 characters (no 0, O, I, l).',
-    examplesTitle: 'Try an example:',
+    examplesTitle: 'Try a trending token:',
+    examplesTitleFallback: 'Try an example:',
     resultTitle: 'Check Result',
     scoreLabel: 'Risk score',
     scoreHint: '0 = lowest risk, 100 = highest risk (RugCheck).',
@@ -332,7 +336,7 @@ var I18N = {
     howtoTitle: 'How to Use',
     howtoSub: 'Three easy steps to check a token before you buy.',
     howtoStep1Title: 'Paste the mint address',
-    howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Check Token page — or tap one of the examples: SOL, BONK, or JUP.',
+    howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Check Token page — or tap one of the trending tokens below the input.',
     howtoStep2Title: 'Press "Check Safety"',
     howtoStep2Body: 'Press the button and wait a few seconds while SolSafe fetches data from RugCheck and DexScreener. The result opens on its own page — tap "Back" to return to the main page.',
     howtoStep3Title: 'Read the score with its flags',
@@ -425,7 +429,7 @@ var I18N = {
     linkBuyDex: 'Buy on DEX',
     disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal APIs (free, no API key).',
-    emptyHint: 'Paste a mint address above, or try one of the example tokens.',
+    emptyHint: 'Paste a mint address above, or try one of the trending tokens.',
     tokenLabel: 'Token',
     tokensTitle: 'Trending Tokens',
     tokensSub: 'The Solana tokens with the most trading activity right now.',
@@ -1583,7 +1587,9 @@ function stopTokensAutoRefresh() {
 
 function maybeLoadTrending() {
   if (trending.items.length === 0) refreshTrending(true);
-  else trendingStamp();
+  else { trendingStamp(); renderTrending(); } /* data bisa datang dari chip
+    contoh Fase 8: daftar harus di-render saat tab dibuka, bukan hanya saat
+    fetch dari tab ini sendiri */
 }
 
 function fetchTrendingPage(page) {
@@ -1703,30 +1709,48 @@ function showTrendingError(code) {
   if (btn) btn.addEventListener('click', function () { refreshTrending(true); });
 }
 
-function refreshTrending(force) {
-  if (trending.loading) return;
-  if (!force && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) { trendingStamp(); return; }
-  trending.loading = true;
-  var list = $('#tokensList');
-  if (trending.items.length === 0 && list) {
-    list.innerHTML = '<div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' + esc(t('tokensLoading')) + '</span></div>';
+/* Loader bersama untuk data trending halaman 1 (dipakai tab Token + chip
+ * contoh Fase 8). Hasil disimpan di trending.items / lastFetch / hasMore /
+ * page (cache yang sama). Fetch ganda dicegah: bila ada fetch yang sedang
+ * berjalan, pemanggil lain mendapat Promise yang sama. Bila cache masih
+ * segar (<60 dtk) dan tidak force, Promise langsung berisi cache.
+ * Bila data berhasil dimuat selagi tab Token tampil, daftar token
+ * di-render ulang supaya tidak tertinggal. */
+function loadTrendingOnce(force) {
+  if (!force && trending.items.length > 0 && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) {
+    return Promise.resolve(trending.items);
   }
-  var seq = ++trending.loadSeq;
-  fetchTrendingPage(1).then(function (data) {
-    if (seq !== trending.loadSeq) return;
-    trending.loading = false;
+  if (trending._promise) return trending._promise;
+  trending.loading = true;
+  trending._promise = fetchTrendingPage(1).then(function (data) {
     var items = parseTrending(data);
     trending.items = items;
     trending.page = 1;
     trending.hasMore = items.length >= 20;
     trending.lastFetch = Date.now();
+    trending.loading = false;
+    trending._promise = null;
     var note = $('#tokensErrorNote');
     if (note) note.remove();
     trendingStamp();
-    renderTrending();
+    if (currentView === 'tokens') renderTrending();
+    return items;
   }).catch(function (err) {
-    if (seq !== trending.loadSeq) return;
     trending.loading = false;
+    trending._promise = null;
+    throw err;
+  });
+  return trending._promise;
+}
+
+function refreshTrending(force) {
+  if (trending.loading) return;
+  if (!force && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) { trendingStamp(); return; }
+  var list = $('#tokensList');
+  if (trending.items.length === 0 && list) {
+    list.innerHTML = '<div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' + esc(t('tokensLoading')) + '</span></div>';
+  }
+  loadTrendingOnce(force).catch(function (err) {
     showTrendingError(err && err.code ? err.code : 'network');
   });
 }
@@ -1920,16 +1944,59 @@ function resetSettings() {
   settingsNote('settingsResetDone');
 }
 
+/* ---------------- chip contoh trending (Fase 8) ---------------- */
+/* Chip di halaman cek memakai 3 token teratas dari data trending yang sama
+ * dengan tab Token (GeckoTerminal trending_pools). Cache dipakai bersama:
+ * bila tab Token sudah memuat, chip langsung memakai datanya; bila belum,
+ * fetch saat halaman cek dimuat (sekali, hormati 60 detik & tanpa fetch
+ * ganda — lihat loadTrendingOnce). Gagal/kosong -> chip statis SOL/BONK/JUP.
+ * Urutan chip mengikuti urutan trending terbaru saat fetch. */
+var exampleMode = 'fallback'; /* 'trending' | 'fallback' */
+var exampleTrending = []; /* [{symbol, mint}] */
+
+function updateChipsFromTrending(items) {
+  var top = (Array.isArray(items) ? items : []).filter(function (it) {
+    return it && it.mint && it.symbol;
+  }).slice(0, 3).map(function (it) { return { symbol: it.symbol, mint: it.mint }; });
+  if (top.length > 0) {
+    exampleTrending = top;
+    exampleMode = 'trending';
+  } else {
+    exampleMode = 'fallback';
+  }
+  renderExampleChips();
+}
+
+function ensureTrendingChips() {
+  if (trending.items.length > 0) {
+    updateChipsFromTrending(trending.items);
+    /* Cache ada tapi sudah usang -> segarkan di latar belakang (sekali). */
+    if (Date.now() - trending.lastFetch >= TRENDING_MIN_MS) {
+      loadTrendingOnce(false).then(updateChipsFromTrending).catch(function () { /* tetap tampilkan chip lama */ });
+    }
+    return;
+  }
+  /* Belum ada cache: chip fallback tampil dulu (tidak pernah kosong),
+   * lalu fetch di latar belakang dan ganti ke trending bila berhasil. */
+  renderExampleChips();
+  loadTrendingOnce(false).then(updateChipsFromTrending).catch(function () { /* tetap fallback */ });
+}
+
 /* ---------------- examples ---------------- */
 function renderExampleChips() {
   var wrap = $('#exampleChips');
   if (!wrap) return;
+  var label = $('#examplesLabel');
+  if (label) label.textContent = t(exampleMode === 'trending' ? 'examplesTitle' : 'examplesTitleFallback');
+  var data = exampleMode === 'trending' ? exampleTrending : EXAMPLES;
   wrap.innerHTML = '';
-  EXAMPLES.forEach(function (ex) {
+  wrap.dataset.mode = exampleMode;
+  data.forEach(function (ex) {
     var chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
     chip.textContent = ex.symbol;
+    chip.setAttribute('data-mint', ex.mint);
     chip.addEventListener('click', function () { runCheck(ex.mint); });
     wrap.appendChild(chip);
   });
@@ -1940,6 +2007,7 @@ document.addEventListener('DOMContentLoaded', function () {
   applyTheme(initTheme());
   applyI18n();
   applySidebarCollapsed();
+  ensureTrendingChips(); /* chip contoh: 3 token trending teratas (Fase 8) */
 
   document.querySelectorAll('.nav-item').forEach(function (btn) {
     btn.addEventListener('click', function () {
