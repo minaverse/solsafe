@@ -88,6 +88,7 @@ Bila API gagal, timeout, atau mengembalikan data yang tidak lengkap, SolSafe men
 | `styles.css` | Tampilan |
 | `app.js` | Logika pengecekan, grafik, trending, dan setting |
 | `lib/` | Library grafik TradingView Lightweight Charts v4.2.3 (Apache 2.0), disimpan lokal — tanpa CDN saat runtime |
+| `assets/` | Logo partner (PNG resmi Solscan, DexScreener, Orca, Raydium) |
 | `screenshot-home.png` | Tampilan Home |
 | `screenshot-tokens.png` | Tampilan tab Token |
 | `screenshot-check.png` | Tampilan hasil pengecekan |
