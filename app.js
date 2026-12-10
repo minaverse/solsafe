@@ -1219,7 +1219,9 @@ var chartState = {
   status: 'idle', /* idle | loading | ok | error | unavailable | nolib */
   fetches: 0, ticks: 0, errors: 0
 };
-window.__chart = chartState; /* hook untuk pengujian otomatis */
+/* Hook pengujian otomatis — hanya aktif dengan ?debug=1, supaya state
+ * internal tidak terekspos di penggunaan normal. */
+if (/[?&]debug=1(?:&|$)/.test(location.search)) window.__chart = chartState;
 
 function chartColors() {
   var dark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -1658,7 +1660,8 @@ var trending = {
   items: [], page: 1, tf: 'h1', loading: false,
   lastFetch: 0, autoTimer: null, stampTimer: null, hasMore: true, loadSeq: 0
 };
-window.__trending = trending; /* hook untuk pengujian otomatis */
+/* Hook pengujian otomatis — hanya aktif dengan ?debug=1 (lihat __chart). */
+if (/[?&]debug=1(?:&|$)/.test(location.search)) window.__trending = trending;
 
 function trendingStamp() {
   var el = $('#tokensStamp');
