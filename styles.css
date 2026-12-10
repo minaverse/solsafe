@@ -235,13 +235,25 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .examples-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 16px; color: var(--muted); font-size: 14px; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chip {
-  padding: 6px 13px;
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 12px 5px 7px;
   border: 1px solid var(--border); border-radius: 999px;
   background: var(--card); color: var(--text);
   font: inherit; font-size: 13px; font-weight: 600;
   cursor: pointer;
 }
 .chip:hover { border-color: var(--accent); color: var(--accent); }
+.chip-logo { flex: 0 0 auto; width: 18px; height: 18px; border-radius: 50%; object-fit: cover; background: var(--bg-soft); }
+.chip-logo-fallback { display: inline-grid; place-items: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+/* Flash halus: chip baru masuk top-10 & baris token yang nilainya berubah. */
+@keyframes chipFlash { 0% { background: var(--accent-soft); border-color: var(--accent); } 100% { background: var(--card); } }
+.chip-new { animation: chipFlash 1.6s ease-out; }
+@keyframes rowFlashUp { 0% { background: rgba(22, 163, 74, .13); } 100% { background: transparent; } }
+@keyframes rowFlashDown { 0% { background: rgba(220, 38, 38, .11); } 100% { background: transparent; } }
+@keyframes rowFlash { 0% { background: rgba(46, 91, 255, .12); } 100% { background: transparent; } }
+.token-row.flash-up { animation: rowFlashUp 1.6s ease-out; }
+.token-row.flash-down { animation: rowFlashDown 1.6s ease-out; }
+.token-row.flash { animation: rowFlash 1.6s ease-out; }
 
 /* ---------- Result ---------- */
 .result-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }

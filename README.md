@@ -41,8 +41,8 @@ Klik untuk melihat tangkapan layar:
 - **Data pasar** — harga, market cap, FDV, volume 24 jam, pair utama, dan umur pair dari DexScreener.
 - **Harga live & grafik harga** — grafik candle (1H / 4H / 1D) dari GeckoTerminal dengan harga live yang diperbarui otomatis tiap 30 detik. Token tanpa pool DEX menampilkan "grafik tidak tersedia".
 - **Halaman hasil sendiri** — setiap pengecekan terbuka di halaman penuh (bisa dibagikan lewat `?mint=…`, tombol kembali browser berfungsi). Tepat di bawah nama token ada tautan cepat berupa ikon logo: Solscan, X/Twitter token (hanya bila pair mencantumkannya), dan "Beli di DEX" (membuka pair utama di DexScreener).
-- **Token trending** — token Solana yang paling ramai diperdagangkan saat ini, dengan filter 1H / 6H / 24H, refresh otomatis tiap 60 detik, dan tombol "Muat lebih banyak"; ketuk "Cek" di baris mana pun untuk memeriksa token itu. Trending bukan sinyal keamanan.
-- **Contoh token trending** — di Home, tombol contoh menampilkan 3 token trending teratas (SOL / BONK / JUP sebagai cadangan bila data trending gagal dimuat).
+- **Token trending** — token Solana yang paling ramai diperdagangkan saat ini, dengan filter 1H / 6H / 24H, refresh otomatis tiap 30 detik (baris yang nilainya berubah diberi highlight halus), dan tombol "Muat lebih banyak"; ketuk "Cek" di baris mana pun untuk memeriksa token itu. Trending bukan sinyal keamanan. Catatan: data sumber hanya berubah tiap beberapa menit, jadi angka tidak bergerak tiap detik.
+- **Contoh token trending** — di Home, 10 chip token trending teratas lengkap dengan logonya (SOL / BONK / JUP sebagai cadangan bila data trending gagal dimuat); chip baru yang masuk top-10 diberi highlight halus.
 - **Setting** — bahasa, tema terang/gelap, timeframe default grafik, nyala-mati refresh harga live, dan hapus riwayat, semua tersimpan di perangkat.
 - **Sidebar** — di desktop sidebar bisa diperkecil menjadi ikon saja (preferensi tersimpan); di mobile sidebar terbuka sebagai drawer dari tombol hamburger.
 - **Dwibahasa** — Indonesia dan Inggris, dengan toggle (default: Indonesia).

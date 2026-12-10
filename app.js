@@ -706,10 +706,14 @@ function showView(name) {
   } else {
     stopPricePolling();
   }
-  /* Auto-refresh trending hanya berjalan selagi tab Token tampil. */
+  /* Auto-refresh trending berjalan selagi tab Token ATAU Home tampil
+   * (chip contoh Home ikut refresh dari cache yang sama). */
   if (name === 'tokens') {
     startTokensAutoRefresh();
     maybeLoadTrending();
+  } else if (name === 'check') {
+    startTokensAutoRefresh();
+    ensureTrendingChips();
   } else {
     stopTokensAutoRefresh();
   }
@@ -1593,10 +1597,18 @@ function fallbackCopy(text) {
 /* DexScreener TIDAK punya endpoint trending; data trending diambil dari
  * GeckoTerminal trending_pools (organik, gratis, tanpa key, CORS terbuka).
  * Timeframe yang tersedia native: 1H / 6H / 24H (2H tidak ada di API mana pun).
- * Refresh maks 1x/60 detik; berbagi budget GT 30 req/menit dengan chart OHLCV.
+ * Refresh tiap 30 detik (2 req/menit); berbagi budget GT 30 req/menit
+ * dengan chart OHLCV (hanya saat halaman hasil dibuka) dan tombol
+ * "Muat lebih banyak" (inisiatif pengguna, sesekali) — total tetap jauh
+ * di bawah batas. Timer berhenti saat tab browser disembunyikan dan
+ * hanya berjalan selagi Home atau tab Token tampil.
+ * Catatan kejujuran: data sumber GeckoTerminal sendiri hanya berubah tiap
+ * beberapa menit, jadi angka tidak bergerak tiap detik walau refresh 30
+ * detik — refresh ini membuat pergerakan yang ADA menjadi kelihatan
+ * (plus flash pada nilai yang berubah), bukan menciptakan data baru.
  * Gagal memuat trending tidak pernah merusak tab lain. */
 var TRENDING_TF = { h1: '1H', h6: '6H', h24: '24H' };
-var TRENDING_MIN_MS = 60000;
+var TRENDING_MIN_MS = 30000;
 var trending = {
   items: [], page: 1, tf: 'h1', loading: false,
   lastFetch: 0, autoTimer: null, stampTimer: null, hasMore: true, loadSeq: 0
@@ -1612,20 +1624,23 @@ function trendingStamp() {
 }
 
 /* Timer auto-refresh dihidupkan ulang (re-arm) setiap kali fetch halaman 1
- * berhasil, supaya refresh berikutnya selalu tepat 60 detik setelah fetch
- * terakhir selesai — bukan 60 detik setelah timer dibuat. Tanpa re-arm,
- * timer 60 detik dan pengecekan umur cache (<60 dtk sejak fetch selesai)
+ * berhasil, supaya refresh berikutnya selalu tepat 30 detik setelah fetch
+ * terakhir selesai — bukan 30 detik setelah timer dibuat. Tanpa re-arm,
+ * timer 30 detik dan pengecekan umur cache (<30 dtk sejak fetch selesai)
  * saling berpacu: tick pertama setelah fetch selesai selalu dilewati karena
- * umurnya masih ~58 detik, sehingga refresh efektif hanya tiap 120 detik
+ * umurnya masih ~28 detik, sehingga refresh efektif hanya tiap 60 detik
  * (bug yang membuat tab Token tampak statis; diverifikasi lewat
- * diag-tokens-refresh.js: 1 request dalam 135 detik, di t=60s saja). */
+ * diag-tokens-refresh.js: 1 request dalam 135 detik, di t=60s saja).
+ * Timer berjalan selagi Home ATAU tab Token tampil, supaya chip contoh di
+ * Home ikut ke-refresh otomatis memakai cache yang sama (tanpa fetch
+ * ganda). */
 function armTokensAutoTimer() {
   if (trending.autoTimer) { clearInterval(trending.autoTimer); trending.autoTimer = null; }
-  if (currentView !== 'tokens') return;
+  if (currentView !== 'tokens' && currentView !== 'check') return;
   trending.autoTimer = setInterval(function () {
     /* Dijeda selagi tab browser disembunyikan; visibilitychange di bawah
      * menyegarkan langsung begitu tab kembali terlihat. */
-    if (currentView === 'tokens' && !document.hidden) refreshTrending(true);
+    if ((currentView === 'tokens' || currentView === 'check') && !document.hidden) refreshTrending(true);
   }, TRENDING_MIN_MS);
 }
 
@@ -1711,7 +1726,7 @@ function trendingRowHtml(it) {
   var icon = it.image
     ? '<img class="token-icon" src="' + esc(it.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
     : '<span class="token-icon token-icon-fallback" aria-hidden="true">' + esc((it.symbol || it.name || '?').charAt(0)) + '</span>';
-  return '<li class="token-row">' +
+  return '<li class="token-row" data-mint="' + esc(it.mint) + '">' +
     '<div class="token-main">' + icon +
       '<div class="token-id"><span class="token-name">' + esc(it.name) + '</span>' +
       (it.symbol ? ' <span class="token-symbol-sm">' + esc(it.symbol) + '</span>' : '') +
@@ -1730,7 +1745,47 @@ function trendingRowHtml(it) {
   '</li>';
 }
 
-function renderTrending() {
+/* Flash halus pada baris yang nilainya berubah setelah refresh — supaya
+ * pergerakan data kelihatan, bukan diam. Hanya membandingkan nilai yang
+ * tampil (harga, volume & perubahan timeframe aktif, FDV); transaksi
+ * sengaja tidak dibandingkan karena berubah hampir tiap refresh dan
+ * akan membuat semua baris berkedip terus. `prev` adalah snapshot
+ * sebelum items diganti (lihat snapshotTrendingVals); tanpa `prev`
+ * (mis. ganti timeframe) tidak ada flash. */
+function snapshotTrendingVals(items) {
+  var m = {};
+  (items || []).forEach(function (it) {
+    if (!it || !it.mint) return;
+    m[it.mint] = { price: it.price, fdv: it.fdv, vol: it.volume || {}, ch: it.change || {} };
+  });
+  return m;
+}
+
+function flashTrendingRows(prev) {
+  if (!prev) return;
+  var tf = trending.tf;
+  var rows = document.querySelectorAll('#tokensList .token-row');
+  rows.forEach(function (row) {
+    var mint = row.getAttribute('data-mint');
+    var cur = null;
+    for (var i = 0; i < trending.items.length; i++) {
+      if (trending.items[i].mint === mint) { cur = trending.items[i]; break; }
+    }
+    var old = prev[mint];
+    if (!cur || !old) return; /* baris baru: tidak di-flash */
+    var priceMoved = cur.price != null && old.price != null && cur.price !== old.price;
+    var changed = priceMoved ||
+      cur.volume[tf] !== old.vol[tf] ||
+      cur.change[tf] !== old.ch[tf] ||
+      cur.fdv !== old.fdv;
+    if (!changed) return;
+    var cls = priceMoved ? (cur.price > old.price ? 'flash-up' : 'flash-down') : 'flash';
+    row.classList.add(cls);
+    setTimeout(function () { row.classList.remove(cls); }, 1600);
+  });
+}
+
+function renderTrending(prev) {
   var list = $('#tokensList');
   if (!list) return;
   if (trending.items.length === 0) { list.innerHTML = ''; return; }
@@ -1738,6 +1793,7 @@ function renderTrending() {
   list.querySelectorAll('.token-check-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
   });
+  flashTrendingRows(prev);
   var moreBtn = $('#tokensMoreBtn');
   if (moreBtn) moreBtn.hidden = !trending.hasMore;
 }
@@ -1768,9 +1824,11 @@ function showTrendingError(code) {
  * contoh Fase 8). Hasil disimpan di trending.items / lastFetch / hasMore /
  * page (cache yang sama). Fetch ganda dicegah: bila ada fetch yang sedang
  * berjalan, pemanggil lain mendapat Promise yang sama. Bila cache masih
- * segar (<60 dtk) dan tidak force, Promise langsung berisi cache.
+ * segar (<30 dtk) dan tidak force, Promise langsung berisi cache.
  * Bila data berhasil dimuat selagi tab Token tampil, daftar token
- * di-render ulang supaya tidak tertinggal. */
+ * di-render ulang supaya tidak tertinggal (dengan flash pada nilai yang
+ * berubah, lihat renderTrending); selagi Home tampil, chip contoh ikut
+ * diperbarui dari data yang sama. */
 function loadTrendingOnce(force) {
   if (!force && trending.items.length > 0 && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) {
     return Promise.resolve(trending.items);
@@ -1778,6 +1836,7 @@ function loadTrendingOnce(force) {
   if (trending._promise) return trending._promise;
   trending.loading = true;
   trending._promise = fetchTrendingPage(1).then(function (data) {
+    var prev = snapshotTrendingVals(trending.items); /* untuk flash perubahan */
     var items = parseTrending(data);
     trending.items = items;
     trending.page = 1;
@@ -1788,7 +1847,8 @@ function loadTrendingOnce(force) {
     var note = $('#tokensErrorNote');
     if (note) note.remove();
     trendingStamp();
-    if (currentView === 'tokens') { renderTrending(); armTokensAutoTimer(); }
+    if (currentView === 'tokens') { renderTrending(prev); armTokensAutoTimer(); }
+    else if (currentView === 'check') { updateChipsFromTrending(items); armTokensAutoTimer(); }
     return items;
   }).catch(function (err) {
     trending.loading = false;
@@ -2018,20 +2078,25 @@ function resetSettings() {
   settingsNote('settingsResetDone');
 }
 
-/* ---------------- chip contoh trending (Fase 8) ---------------- */
-/* Chip di halaman cek memakai 3 token teratas dari data trending yang sama
+/* ---------------- chip contoh trending (Fase 8, revisi: 10 chip berlogo) ---------------- */
+/* Chip di halaman cek memakai 10 token teratas dari data trending yang sama
  * dengan tab Token (GeckoTerminal trending_pools). Cache dipakai bersama:
  * bila tab Token sudah memuat, chip langsung memakai datanya; bila belum,
- * fetch saat halaman cek dimuat (sekali, hormati 60 detik & tanpa fetch
- * ganda — lihat loadTrendingOnce). Gagal/kosong -> chip statis SOL/BONK/JUP.
- * Urutan chip mengikuti urutan trending terbaru saat fetch. */
+ * fetch saat halaman cek dimuat (sekali, hormati 30 detik & tanpa fetch
+ * ganda — lihat loadTrendingOnce). Tiap chip menampilkan logo token
+ * (image_url base_token dari GeckoTerminal); bila token tidak punya gambar,
+ * dipakai placeholder lingkaran netral berhuruf awal (bukan gambar rusak).
+ * Gagal/kosong -> chip statis SOL/BONK/JUP (teks saja, seperti sebelumnya).
+ * Urutan chip mengikuti urutan trending terbaru saat fetch; chip yang
+ * baru masuk top-10 setelah refresh mendapat flash halus (chip-new). */
 var exampleMode = 'fallback'; /* 'trending' | 'fallback' */
-var exampleTrending = []; /* [{symbol, mint}] */
+var exampleTrending = []; /* [{symbol, mint, image}] */
 
 function updateChipsFromTrending(items) {
+  var prevSyms = exampleTrending.map(function (e) { return e.symbol; });
   var top = (Array.isArray(items) ? items : []).filter(function (it) {
     return it && it.mint && it.symbol;
-  }).slice(0, 3).map(function (it) { return { symbol: it.symbol, mint: it.mint }; });
+  }).slice(0, 10).map(function (it) { return { symbol: it.symbol, mint: it.mint, image: it.image || '' }; });
   if (top.length > 0) {
     exampleTrending = top;
     exampleMode = 'trending';
@@ -2039,6 +2104,15 @@ function updateChipsFromTrending(items) {
     exampleMode = 'fallback';
   }
   renderExampleChips();
+  /* Flash chip yang baru masuk top-10 (bukan saat pertama kali dimuat). */
+  if (exampleMode === 'trending' && prevSyms.length > 0) {
+    document.querySelectorAll('#exampleChips .chip').forEach(function (c) {
+      if (prevSyms.indexOf(c.getAttribute('data-symbol')) === -1) {
+        c.classList.add('chip-new');
+        setTimeout(function () { c.classList.remove('chip-new'); }, 1600);
+      }
+    });
+  }
 }
 
 function ensureTrendingChips() {
@@ -2095,8 +2169,34 @@ function renderExampleChips() {
     var chip = document.createElement('button');
     chip.type = 'button';
     chip.className = 'chip';
-    chip.textContent = ex.symbol;
     chip.setAttribute('data-mint', ex.mint);
+    chip.setAttribute('data-symbol', ex.symbol);
+    /* Mode trending: logo token; tanpa gambar -> placeholder huruf awal.
+     * Mode fallback (SOL/BONK/JUP): teks saja seperti sebelumnya. */
+    if (exampleMode === 'trending') {
+      if (ex.image) {
+        var img = document.createElement('img');
+        img.className = 'chip-logo';
+        img.src = ex.image;
+        img.alt = '';
+        img.loading = 'lazy';
+        img.addEventListener('error', function () {
+          var fb = document.createElement('span');
+          fb.className = 'chip-logo chip-logo-fallback';
+          fb.setAttribute('aria-hidden', 'true');
+          fb.textContent = (ex.symbol || '?').charAt(0);
+          img.replaceWith(fb);
+        });
+        chip.appendChild(img);
+      } else {
+        var fb0 = document.createElement('span');
+        fb0.className = 'chip-logo chip-logo-fallback';
+        fb0.setAttribute('aria-hidden', 'true');
+        fb0.textContent = (ex.symbol || '?').charAt(0);
+        chip.appendChild(fb0);
+      }
+    }
+    chip.appendChild(document.createTextNode(ex.symbol));
     chip.addEventListener('click', function () { runCheck(ex.mint); });
     wrap.appendChild(chip);
   });
@@ -2107,7 +2207,7 @@ document.addEventListener('DOMContentLoaded', function () {
   applyTheme(initTheme());
   applyI18n();
   applySidebarCollapsed();
-  ensureTrendingChips(); /* chip contoh: 3 token trending teratas (Fase 8) */
+  ensureTrendingChips(); /* chip contoh: 10 token trending teratas berlogo */
 
   document.querySelectorAll('.nav-item').forEach(function (btn) {
     btn.addEventListener('click', function () {
@@ -2191,9 +2291,9 @@ document.addEventListener('DOMContentLoaded', function () {
   $('#tokensMoreBtn').addEventListener('click', loadMoreTrending);
   /* Auto-refresh dijeda selagi tab browser disembunyikan (dicek di
    * armTokensAutoTimer); begitu tab kembali terlihat dan data sudah usang,
-   * segarkan langsung. */
+   * segarkan langsung — berlaku untuk tab Token maupun Home. */
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden && currentView === 'tokens' &&
+    if (!document.hidden && (currentView === 'tokens' || currentView === 'check') &&
         trending.lastFetch && Date.now() - trending.lastFetch >= TRENDING_MIN_MS) {
       refreshTrending(true);
     }
