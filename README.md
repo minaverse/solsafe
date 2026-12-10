@@ -108,6 +108,9 @@ Thanks to all contributors
 
 [![Contributors](https://contrib.rocks/image?repo=minaverse/solsafe)](https://github.com/minaverse/solsafe/graphs/contributors)
 
+- [minaverse](https://github.com/minaverse) — maintainer, pembuat SolSafe
+- [srinvokers](https://github.com/srinvokers) — PR #1 (race condition & validasi URL) dan PR #2 (CSP, fmtPrice, donat holder, logo assets)
+
 ## Lisensi
 
 MIT — lihat [LICENSE](LICENSE).
