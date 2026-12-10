@@ -2,35 +2,34 @@
 
 Cek keamanan token Solana sebelum membeli. Tempel alamat mint dan lihat laporan risikonya dalam hitungan detik: skor risiko, risiko yang terdeteksi, otoritas mint/freeze, sebaran holder, liquidity yang terkunci, dan data pasar.
 
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black) ![Solana](https://img.shields.io/badge/Solana-9945FF?logo=solana&logoColor=white) ![CoinGecko](https://img.shields.io/badge/CoinGecko-8DC63F?logo=coingecko&logoColor=white) ![GeckoTerminal](https://img.shields.io/badge/GeckoTerminal-4BCC00?logo=coingecko&logoColor=white) ![DexScreener](https://img.shields.io/badge/DexScreener-17181C) ![RugCheck](https://img.shields.io/badge/RugCheck-FFD60A) ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
+
 Buka langsung: https://minaverse.github.io/solsafe/
 
 ## Tampilan
 
-### Home
+Klik untuk melihat tangkapan layar:
 
-![Home SolSafe](screenshot-home.png)
+<details>
+<summary>Home</summary>
 
-### Token trending
+<img src="screenshot-home.png" alt="Home SolSafe" width="700">
 
-![Token trending SolSafe](screenshot-tokens.png)
+</details>
 
-### Hasil pengecekan token (BONK)
+<details>
+<summary>Token trending</summary>
 
-![Hasil pengecekan BONK](screenshot-check.png)
+<img src="screenshot-tokens.png" alt="Token trending SolSafe" width="700">
 
-## Stack
+</details>
 
-### Frontend
+<details>
+<summary>Hasil pengecekan token (BONK)</summary>
 
-![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+<img src="screenshot-check.png" alt="Hasil pengecekan BONK" width="700">
 
-### Data
-
-![Solana](https://img.shields.io/badge/Solana-9945FF?logo=solana&logoColor=white) ![CoinGecko](https://img.shields.io/badge/CoinGecko-8DC63F?logo=coingecko&logoColor=white) ![GeckoTerminal](https://img.shields.io/badge/GeckoTerminal-4BCC00?logo=coingecko&logoColor=white) ![DexScreener](https://img.shields.io/badge/DexScreener-17181C) ![RugCheck](https://img.shields.io/badge/RugCheck-FFD60A)
-
-### Hosting
-
-![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
+</details>
 
 ## Fitur
 
