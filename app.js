@@ -986,17 +986,20 @@ function holderListHtml(r) {
  * dan sisa suplai. Label tengah: "Top 10 menguasai X%". */
 function donutChart(r) {
   var top = r.holders.top;
+  /* Data holder seharusnya berjumlah <=100%; kalau API mengembalikan lebih,
+   * skalakan irisan supaya donat tidak meluber menumpuk. */
+  var scale = r.holders.top10Sum > 100 ? 100 / r.holders.top10Sum : 1;
   var slices = [];
   top.slice(0, 5).forEach(function (h, i) {
     if (h.pct != null && h.pct > 0) {
-      slices.push({ color: DONUT_COLORS[i], label: '#' + (i + 1) + ' ' + shortAddr(h.address), pct: h.pct });
+      slices.push({ color: DONUT_COLORS[i], label: '#' + (i + 1) + ' ' + shortAddr(h.address), pct: h.pct * scale });
     }
   });
   var rest6 = top.slice(5).reduce(function (s, h) { return s + (h.pct || 0); }, 0);
   if (top.length > 5 && rest6 > 0) {
-    slices.push({ color: DONUT_GROUP_COLOR, label: t('holdersGroup6to10'), pct: rest6 });
+    slices.push({ color: DONUT_GROUP_COLOR, label: t('holdersGroup6to10'), pct: rest6 * scale });
   }
-  var rest = Math.max(0, 100 - r.holders.top10Sum);
+  var rest = Math.max(0, 100 - r.holders.top10Sum * scale);
   if (rest > 0) {
     slices.push({ color: DONUT_REST_COLOR, label: t('holdersRest'), pct: rest });
   }
@@ -1016,7 +1019,7 @@ function donutChart(r) {
     return str;
   }).join('');
 
-  var centerPct = fmtPct(r.holders.top10Sum, 2) + '%';
+  var centerPct = fmtPct(Math.min(100, r.holders.top10Sum), 2) + '%';
   var svg = '<svg class="donut-svg" viewBox="0 0 200 200" role="img" aria-label="' +
     esc(t('holdersTop10Center') + ' ' + centerPct) + '">' + circles +
     '<text x="100" y="97" class="donut-center-pct">' + esc(centerPct) + '</text>' +
@@ -1032,8 +1035,12 @@ function donutChart(r) {
 function holdersSection(r) {
   var html = '<div class="report-section"><h3>' + esc(t('holdersTitle')) + '</h3>' +
     '<p class="why">' + esc(t('holdersWhy')) + '</p>';
-  if (!r.holders || r.holders.top.length === 0) {
+  if (!r.holders) {
     html += '<div class="section-empty">' + esc(t('holdersEmpty')) + '</div>';
+  } else if (r.holders.top.length === 0) {
+    /* Total holder diketahui tapi daftar top-10 tidak ada: tampilkan totalnya
+     * saja, bukan pesan "tidak ada data". */
+    html += '<p class="holders-head">' + esc(t('holdersTotal').replace('{n}', fmtNum(r.holders.total))) + '</p>';
   } else {
     var head = '';
     if (r.holders.total) head += esc(t('holdersTotal').replace('{n}', fmtNum(r.holders.total)));
