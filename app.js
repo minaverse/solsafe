@@ -234,7 +234,10 @@ var I18N = {
     linkBuyDex: 'Beli di DEX',
     disclaimer: 'SolSafe hanya menampilkan data publik dari RugCheck dan DexScreener sebagai screening awal. Skor bisa berubah dan tidak menjamin sebuah token aman. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal API (gratis, tanpa API key).',
-    emptyHint: 'Tempel alamat mint di atas, atau coba salah satu token trending.',
+    partnersTitle: 'Partner',
+    aboutShortBody: 'SolSafe adalah alat gratis untuk memeriksa keamanan token Solana sebelum membeli, memakai data publik RugCheck, DexScreener, dan GeckoTerminal. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
+    socialGithub: 'GitHub Karina (minaverse)',
+    socialX: 'X Karina (@shillerchain)',
     tokenLabel: 'Token',
     tokensTitle: 'Token Trending',
     tokensSub: 'Token Solana yang paling ramai diperdagangkan saat ini.',
@@ -429,7 +432,10 @@ var I18N = {
     linkBuyDex: 'Buy on DEX',
     disclaimer: 'SolSafe only shows public RugCheck and DexScreener data as an early screening step. Scores can change and never guarantee a token is safe. This is not financial advice — always do your own research.',
     footerSource: 'Data: RugCheck, DexScreener & GeckoTerminal APIs (free, no API key).',
-    emptyHint: 'Paste a mint address above, or try one of the trending tokens.',
+    partnersTitle: 'Partners',
+    aboutShortBody: 'SolSafe is a free tool to check a Solana token’s safety before you buy, using public RugCheck, DexScreener, and GeckoTerminal data. This is not financial advice — always do your own research.',
+    socialGithub: 'Karina’s GitHub (minaverse)',
+    socialX: 'Karina’s X (@shillerchain)',
     tokenLabel: 'Token',
     tokensTitle: 'Trending Tokens',
     tokensSub: 'The Solana tokens with the most trading activity right now.',
@@ -594,6 +600,7 @@ function applyI18n() {
   renderSettings();
   renderSidebarControls();
   renderExampleChips();
+  renderHomeSections();
   renderHistory();
   if (lastResult) renderResult(lastResult);
 }
@@ -1105,6 +1112,22 @@ var LOGO_DEXSCREENER = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAIAAAACACA
 var ICON_SOLSCAN = '<img class="token-link-logo" data-logo="solscan" src="' + LOGO_SOLSCAN + '" alt="" width="20" height="20">';
 var ICON_X = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
 var ICON_DEX = '<img class="token-link-logo" data-logo="dexscreener" src="' + LOGO_DEXSCREENER + '" alt="" width="20" height="20">';
+/* Logo Partner (Home) + sosial (About singkat):
+ * - Solana: SVG resmi Simple Icons (cdn.simpleicons.org/solana), warna
+ *   brand #14F195 — terlihat di tema terang & gelap.
+ * - CoinGecko: Simple Icons TIDAK punya ikon CoinGecko (404 di CDN, situs,
+ *   jsDelivr, dan repo GitHub) — dipakai SVG dari react-web3-icons, yang
+ *   digambar dari brand kit resmi CoinGecko (koin #FFE866, gecko #4BCC00,
+ *   mata #0D1217). Bukan logo karangan.
+ * - GitHub: SVG resmi Simple Icons (cdn.simpleicons.org/github); fill
+ *   diubah ke currentColor supaya terlihat di kedua tema (tombol .token-link
+ *   memakai warna teks tema). X memakai ulang ICON_X dari Fase 6.
+ * - DexScreener: pakai ulang LOGO_DEXSCREENER (data URI base64 dari aset
+ *   lokal assets/dexscreener-logo.png), seperti revisi ikon Fase 6. */
+var LOGO_SOLANA = '<svg width="28" height="28" aria-hidden="true" fill="#14F195" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Solana</title><path d="m23.8764 18.0313-3.962 4.1393a.9201.9201 0 0 1-.306.2106.9407.9407 0 0 1-.367.0742H.4599a.4689.4689 0 0 1-.2522-.0733.4513.4513 0 0 1-.1696-.1962.4375.4375 0 0 1-.0314-.2545.4438.4438 0 0 1 .117-.2298l3.9649-4.1393a.92.92 0 0 1 .3052-.2102.9407.9407 0 0 1 .3658-.0746H23.54a.4692.4692 0 0 1 .2523.0734.4531.4531 0 0 1 .1697.196.438.438 0 0 1 .0313.2547.4442.4442 0 0 1-.1169.2297zm-3.962-8.3355a.9202.9202 0 0 0-.306-.2106.941.941 0 0 0-.367-.0742H.4599a.4687.4687 0 0 0-.2522.0734.4513.4513 0 0 0-.1696.1961.4376.4376 0 0 0-.0314.2546.444.444 0 0 0 .117.2297l3.9649 4.1394a.9204.9204 0 0 0 .3052.2102c.1154.049.24.0744.3658.0746H23.54a.469.469 0 0 0 .2523-.0734.453.453 0 0 0 .1697-.1961.4382.4382 0 0 0 .0313-.2546.4444.4444 0 0 0-.1169-.2297zM.46 6.7225h18.7815a.9411.9411 0 0 0 .367-.0742.9202.9202 0 0 0 .306-.2106l3.962-4.1394a.4442.4442 0 0 0 .117-.2297.4378.4378 0 0 0-.0314-.2546.453.453 0 0 0-.1697-.196.469.469 0 0 0-.2523-.0734H4.7596a.941.941 0 0 0-.3658.0745.9203.9203 0 0 0-.3052.2102L.1246 5.9687a.4438.4438 0 0 0-.1169.2295.4375.4375 0 0 0 .0312.2544.4512.4512 0 0 0 .1692.196.4689.4689 0 0 0 .2518.0739z"/></svg>';
+var LOGO_COINGECKO = '<svg width="28" height="28" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>CoinGecko</title> <g transform="translate(.26)scale(.06349)"> <path fill="#FFE866" d="M1000 501.72c1.24 278.13-221.61 504.6-497.73 505.86C226.12 1008.84 1.26 784.39.01 506.26S221.6 1.66 497.77.39C773.88-.83 998.75 223.6 1000 501.72"/> <path fill="#4BCC00" d="M753.58 323.78c-36.3-10.57-73.87-25.6-111.98-40.75-2.2-9.61-10.64-21.59-27.77-36.28-24.88-21.75-71.63-21.17-112.01-11.56-44.59-10.57-88.64-14.34-130.92-4.12C25.2 327.02 221.2 561.01 94.25 796.3c18.07 38.57 217.37 223.89 494.43 203.32 0 0-96.33-233.15 121.07-345.1 176.34-90.76 303.73-259.32 43.79-330.78z"/> <path fill="#35AF00" d="M494.5 233.78c30.96 12.37 141.78 51.75 190.68 66.53-55.32-79.54-128.37-76.67-190.67-66.53"/> <path fill="white" d="M525.76 379.88c0 53.8-43.3 97.37-96.67 97.37s-96.68-43.57-96.68-97.37 43.3-97.33 96.68-97.33c53.37 0 96.67 43.57 96.67 97.33"/> <path fill="#4BCC00" d="M874.56 520c-78.3 55.6-167.43 97.75-293.77 97.75-59.13 0-71.14-63.3-110.23-32.27-20.2 16.02-91.33 51.84-147.81 49.13-56.98-2.74-147.93-36.09-173.5-157.45-10.12 121.36-15.27 210.8-60.54 313.27C199.84 953.75 393.6 1035 588.67 999.66c-20.95-147.38 106.94-291.71 178.99-365.58 27.27-27.97 79.55-73.63 106.9-114.08"/> <ellipse cx="469.83" cy="379.21" fill="#0D1217" rx="56.73" ry="79.42"/> <path fill="white" d="m469.83 379.2-68.07-45.38v90.77z"/> </g> </svg>';
+var LOGO_GITHUB = '<svg width="20" height="20" aria-hidden="true" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
+
 
 function tokenLinksHtml(r) {
   var html = '<a class="token-link" href="https://solscan.io/token/' + encodeURIComponent(r.mint) +
@@ -1980,6 +2003,27 @@ function ensureTrendingChips() {
    * lalu fetch di latar belakang dan ganti ke trending bila berhasil. */
   renderExampleChips();
   loadTrendingOnce(false).then(updateChipsFromTrending).catch(function () { /* tetap fallback */ });
+}
+
+/* ---------------- section Partner + About singkat (Home) ---------------- */
+/* Di bawah kartu form cek: Partner (Solana, CoinGecko, DexScreener — logo
+ * resmi, masing-masing tautan ke situsnya, tab baru) dan About Us singkat
+ * (teks ringkas dari tab Tentang Kami + ikon sosial Karina: GitHub dan X,
+ * gaya tombol ikon yang sama seperti baris ikon di halaman hasil). */
+function renderHomeSections() {
+  var partners = $('#partnersRow');
+  if (partners) {
+    partners.innerHTML =
+      '<a class="partner-link" href="https://solana.com" target="_blank" rel="noopener" title="Solana" aria-label="Solana">' + LOGO_SOLANA + '</a>' +
+      '<a class="partner-link" href="https://www.coingecko.com" target="_blank" rel="noopener" title="CoinGecko" aria-label="CoinGecko">' + LOGO_COINGECKO + '</a>' +
+      '<a class="partner-link" href="https://dexscreener.com" target="_blank" rel="noopener" title="DexScreener" aria-label="DexScreener"><img class="partner-logo" src="' + LOGO_DEXSCREENER + '" alt="" width="28" height="28"></a>';
+  }
+  var social = $('#socialLinks');
+  if (social) {
+    social.innerHTML =
+      '<a class="token-link" href="https://github.com/minaverse" target="_blank" rel="noopener" title="' + esc(t('socialGithub')) + '" aria-label="' + esc(t('socialGithub')) + '">' + LOGO_GITHUB + '</a>' +
+      '<a class="token-link" href="https://x.com/shillerchain" target="_blank" rel="noopener" title="' + esc(t('socialX')) + '" aria-label="' + esc(t('socialX')) + '">' + ICON_X + '</a>';
+  }
 }
 
 /* ---------------- examples ---------------- */
