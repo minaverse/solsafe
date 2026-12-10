@@ -421,8 +421,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .principles-list li::before { content: "✓"; flex: 0 0 auto; color: var(--good); font-weight: 800; }
 
 /* ---------- Footer ---------- */
-.footer { margin-top: 28px; color: var(--muted); font-size: 13px; }
-.footer p { margin: 0 0 6px; }
+.footer { margin-top: 28px; color: var(--muted); font-size: 12px; text-align: center; }
 
 /* ---------- Mobile ---------- */
 @media (max-width: 900px) {
