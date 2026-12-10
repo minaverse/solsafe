@@ -511,14 +511,19 @@ function fmtNum(n) {
   return Number(n).toLocaleString('en-US');
 }
 
-/* Harga USD: presisi menyesuaikan besaran (0.000001903 -> "0.000001903"). */
+/* Harga USD: presisi menyesuaikan besaran (0.000001903 -> "0.000001903").
+ * Di bawah 0.01, toPrecision bisa menghasilkan notasi ilmiah (1.234e-7)
+ * untuk harga sangat kecil — pakai toFixed dengan jumlah desimal dari
+ * orde besarannya, lalu buang nol di ujung. */
 function fmtPrice(v) {
   var n = parseFloat(v);
   if (!isFinite(n)) return '—';
   if (n >= 1000) return n.toLocaleString('en-US', { maximumFractionDigits: 2 });
   if (n >= 1) return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
   if (n >= 0.01) return parseFloat(n.toFixed(4)).toString();
-  return n.toPrecision(4);
+  if (n <= 0) return '0';
+  var digits = Math.min(18, Math.max(4, -Math.floor(Math.log10(n)) + 3));
+  return n.toFixed(digits).replace(/0+$/, '').replace(/\.$/, '');
 }
 
 /* Angka besar ringkas: 169163775 -> "169.16M". */
