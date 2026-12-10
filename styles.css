@@ -280,13 +280,15 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .token-link img.token-link-logo { display: block; width: 20px; height: 20px; border-radius: 4px; }
 
 /* ---------- Home: section Partner + About singkat ---------- */
-.partners-row { display: flex; flex-wrap: wrap; align-items: center; gap: 28px; margin-top: 4px; }
+.partners-card { text-align: center; }
+.partners-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; margin-top: 4px; }
 .partner-link { display: inline-flex; align-items: center; line-height: 0; opacity: .92; transition: opacity .15s ease, transform .15s ease; }
 .partner-link:hover { opacity: 1; transform: translateY(-1px); }
-.partner-link svg, .partner-link img.partner-logo { display: block; height: 28px; width: auto; }
-.partner-link img.partner-logo { border-radius: 6px; }
+.partner-link svg, .partner-link img.partner-logo { display: block; height: 44px; width: auto; }
+.partner-link img.partner-logo { border-radius: 8px; }
+.about-short-card { text-align: center; }
 .about-short-card p { color: var(--muted); margin: 0 0 14px; }
-.about-short-card .token-links { margin-bottom: 0; }
+.about-short-card .token-links { margin-bottom: 0; justify-content: center; }
 
 .verdict {
   display: flex; align-items: center; gap: 18px;
@@ -360,6 +362,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   border-radius: 50%;
   animation: spin .8s linear infinite;
 }
+.spinner-sm { width: 14px; height: 14px; border-width: 2px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .incomplete-card { border-color: var(--border); }

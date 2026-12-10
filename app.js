@@ -238,6 +238,7 @@ var I18N = {
     tokensDisclaimer: 'Trending berdasarkan aktivitas trading — bukan rekomendasi dan bukan berarti aman. Selalu cek keamanan token dulu sebelum membeli.',
     tokensSource: 'Data trending: GeckoTerminal (gratis, tanpa API key).',
     tokensRefresh: 'Refresh',
+    tokensUpdating: 'Memperbarui…',
     tokensUpdated: 'diperbarui {s} detik lalu',
     tokensUpdateFailed: 'Gagal memperbarui daftar — menampilkan data terakhir.',
     tokensLoading: 'Memuat token trending…',
@@ -426,6 +427,7 @@ var I18N = {
     tokensDisclaimer: 'Trending is based on trading activity — not a recommendation and not a sign that a token is safe. Always check a token’s safety before you buy.',
     tokensSource: 'Trending data: GeckoTerminal (free, no API key).',
     tokensRefresh: 'Refresh',
+    tokensUpdating: 'Updating…',
     tokensUpdated: 'updated {s}s ago',
     tokensUpdateFailed: 'Could not refresh the list — showing the last data.',
     tokensLoading: 'Loading trending tokens…',
@@ -1102,9 +1104,15 @@ var ICON_DEX = '<img class="token-link-logo" data-logo="dexscreener" src="' + LO
  *   diubah ke currentColor supaya terlihat di kedua tema (tombol .token-link
  *   memakai warna teks tema). X memakai ulang ICON_X dari Fase 6.
  * - DexScreener: pakai ulang LOGO_DEXSCREENER (data URI base64 dari aset
- *   lokal assets/dexscreener-logo.png), seperti revisi ikon Fase 6. */
-var LOGO_SOLANA = '<svg width="28" height="28" aria-hidden="true" fill="#14F195" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Solana</title><path d="m23.8764 18.0313-3.962 4.1393a.9201.9201 0 0 1-.306.2106.9407.9407 0 0 1-.367.0742H.4599a.4689.4689 0 0 1-.2522-.0733.4513.4513 0 0 1-.1696-.1962.4375.4375 0 0 1-.0314-.2545.4438.4438 0 0 1 .117-.2298l3.9649-4.1393a.92.92 0 0 1 .3052-.2102.9407.9407 0 0 1 .3658-.0746H23.54a.4692.4692 0 0 1 .2523.0734.4531.4531 0 0 1 .1697.196.438.438 0 0 1 .0313.2547.4442.4442 0 0 1-.1169.2297zm-3.962-8.3355a.9202.9202 0 0 0-.306-.2106.941.941 0 0 0-.367-.0742H.4599a.4687.4687 0 0 0-.2522.0734.4513.4513 0 0 0-.1696.1961.4376.4376 0 0 0-.0314.2546.444.444 0 0 0 .117.2297l3.9649 4.1394a.9204.9204 0 0 0 .3052.2102c.1154.049.24.0744.3658.0746H23.54a.469.469 0 0 0 .2523-.0734.453.453 0 0 0 .1697-.1961.4382.4382 0 0 0 .0313-.2546.4444.4444 0 0 0-.1169-.2297zM.46 6.7225h18.7815a.9411.9411 0 0 0 .367-.0742.9202.9202 0 0 0 .306-.2106l3.962-4.1394a.4442.4442 0 0 0 .117-.2297.4378.4378 0 0 0-.0314-.2546.453.453 0 0 0-.1697-.196.469.469 0 0 0-.2523-.0734H4.7596a.941.941 0 0 0-.3658.0745.9203.9203 0 0 0-.3052.2102L.1246 5.9687a.4438.4438 0 0 0-.1169.2295.4375.4375 0 0 0 .0312.2544.4512.4512 0 0 0 .1692.196.4689.4689 0 0 0 .2518.0739z"/></svg>';
-var LOGO_COINGECKO = '<svg width="28" height="28" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>CoinGecko</title> <g transform="translate(.26)scale(.06349)"> <path fill="#FFE866" d="M1000 501.72c1.24 278.13-221.61 504.6-497.73 505.86C226.12 1008.84 1.26 784.39.01 506.26S221.6 1.66 497.77.39C773.88-.83 998.75 223.6 1000 501.72"/> <path fill="#4BCC00" d="M753.58 323.78c-36.3-10.57-73.87-25.6-111.98-40.75-2.2-9.61-10.64-21.59-27.77-36.28-24.88-21.75-71.63-21.17-112.01-11.56-44.59-10.57-88.64-14.34-130.92-4.12C25.2 327.02 221.2 561.01 94.25 796.3c18.07 38.57 217.37 223.89 494.43 203.32 0 0-96.33-233.15 121.07-345.1 176.34-90.76 303.73-259.32 43.79-330.78z"/> <path fill="#35AF00" d="M494.5 233.78c30.96 12.37 141.78 51.75 190.68 66.53-55.32-79.54-128.37-76.67-190.67-66.53"/> <path fill="white" d="M525.76 379.88c0 53.8-43.3 97.37-96.67 97.37s-96.68-43.57-96.68-97.37 43.3-97.33 96.68-97.33c53.37 0 96.67 43.57 96.67 97.33"/> <path fill="#4BCC00" d="M874.56 520c-78.3 55.6-167.43 97.75-293.77 97.75-59.13 0-71.14-63.3-110.23-32.27-20.2 16.02-91.33 51.84-147.81 49.13-56.98-2.74-147.93-36.09-173.5-157.45-10.12 121.36-15.27 210.8-60.54 313.27C199.84 953.75 393.6 1035 588.67 999.66c-20.95-147.38 106.94-291.71 178.99-365.58 27.27-27.97 79.55-73.63 106.9-114.08"/> <ellipse cx="469.83" cy="379.21" fill="#0D1217" rx="56.73" ry="79.42"/> <path fill="white" d="m469.83 379.2-68.07-45.38v90.77z"/> </g> </svg>';
+ *   lokal assets/dexscreener-logo.png), seperti revisi ikon Fase 6.
+ * - Jupiter: SVG resmi dari favicon jup.ag (mark planet gradien hijau-biru,
+ *   viewBox 33x32), sumber lokal assets/jupiter-logo.svg (+ PNG 128x128
+ *   assets/jupiter-logo.png). Simple Icons TIDAK punya slug jupiter /
+ *   jupiter-exchange (404 di CDN) — logo diambil dari situs resmi jup.ag,
+ *   bukan karangan. */
+var LOGO_SOLANA = '<svg width="44" height="44" aria-hidden="true" fill="#14F195" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Solana</title><path d="m23.8764 18.0313-3.962 4.1393a.9201.9201 0 0 1-.306.2106.9407.9407 0 0 1-.367.0742H.4599a.4689.4689 0 0 1-.2522-.0733.4513.4513 0 0 1-.1696-.1962.4375.4375 0 0 1-.0314-.2545.4438.4438 0 0 1 .117-.2298l3.9649-4.1393a.92.92 0 0 1 .3052-.2102.9407.9407 0 0 1 .3658-.0746H23.54a.4692.4692 0 0 1 .2523.0734.4531.4531 0 0 1 .1697.196.438.438 0 0 1 .0313.2547.4442.4442 0 0 1-.1169.2297zm-3.962-8.3355a.9202.9202 0 0 0-.306-.2106.941.941 0 0 0-.367-.0742H.4599a.4687.4687 0 0 0-.2522.0734.4513.4513 0 0 0-.1696.1961.4376.4376 0 0 0-.0314.2546.444.444 0 0 0 .117.2297l3.9649 4.1394a.9204.9204 0 0 0 .3052.2102c.1154.049.24.0744.3658.0746H23.54a.469.469 0 0 0 .2523-.0734.453.453 0 0 0 .1697-.1961.4382.4382 0 0 0 .0313-.2546.4444.4444 0 0 0-.1169-.2297zM.46 6.7225h18.7815a.9411.9411 0 0 0 .367-.0742.9202.9202 0 0 0 .306-.2106l3.962-4.1394a.4442.4442 0 0 0 .117-.2297.4378.4378 0 0 0-.0314-.2546.453.453 0 0 0-.1697-.196.469.469 0 0 0-.2523-.0734H4.7596a.941.941 0 0 0-.3658.0745.9203.9203 0 0 0-.3052.2102L.1246 5.9687a.4438.4438 0 0 0-.1169.2295.4375.4375 0 0 0 .0312.2544.4512.4512 0 0 0 .1692.196.4689.4689 0 0 0 .2518.0739z"/></svg>';
+var LOGO_COINGECKO = '<svg width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><title>CoinGecko</title> <g transform="translate(.26)scale(.06349)"> <path fill="#FFE866" d="M1000 501.72c1.24 278.13-221.61 504.6-497.73 505.86C226.12 1008.84 1.26 784.39.01 506.26S221.6 1.66 497.77.39C773.88-.83 998.75 223.6 1000 501.72"/> <path fill="#4BCC00" d="M753.58 323.78c-36.3-10.57-73.87-25.6-111.98-40.75-2.2-9.61-10.64-21.59-27.77-36.28-24.88-21.75-71.63-21.17-112.01-11.56-44.59-10.57-88.64-14.34-130.92-4.12C25.2 327.02 221.2 561.01 94.25 796.3c18.07 38.57 217.37 223.89 494.43 203.32 0 0-96.33-233.15 121.07-345.1 176.34-90.76 303.73-259.32 43.79-330.78z"/> <path fill="#35AF00" d="M494.5 233.78c30.96 12.37 141.78 51.75 190.68 66.53-55.32-79.54-128.37-76.67-190.67-66.53"/> <path fill="white" d="M525.76 379.88c0 53.8-43.3 97.37-96.67 97.37s-96.68-43.57-96.68-97.37 43.3-97.33 96.68-97.33c53.37 0 96.67 43.57 96.67 97.33"/> <path fill="#4BCC00" d="M874.56 520c-78.3 55.6-167.43 97.75-293.77 97.75-59.13 0-71.14-63.3-110.23-32.27-20.2 16.02-91.33 51.84-147.81 49.13-56.98-2.74-147.93-36.09-173.5-157.45-10.12 121.36-15.27 210.8-60.54 313.27C199.84 953.75 393.6 1035 588.67 999.66c-20.95-147.38 106.94-291.71 178.99-365.58 27.27-27.97 79.55-73.63 106.9-114.08"/> <ellipse cx="469.83" cy="379.21" fill="#0D1217" rx="56.73" ry="79.42"/> <path fill="white" d="m469.83 379.2-68.07-45.38v90.77z"/> </g> </svg>';
+var LOGO_JUPITER = '<svg width="44" height="44" aria-hidden="true" role="img" viewBox="0 0 33 32" xmlns="http://www.w3.org/2000/svg" fill="none"><title>Jupiter</title><g clip-path="url(#clip0_11565_169621)" filter="url(#filter0_d_11565_169621)"><path fill="url(#paint0_linear_11565_169621)" d="M3.09 25.167a16.433 16.433 0 0 0 11.621 6.75c-1.185-1.784-2.907-3.424-5.057-4.673-2.15-1.25-4.428-1.931-6.563-2.077Z"/><path fill="url(#paint1_linear_11565_169621)" d="M12.543 22.27C8.4 19.864 3.916 19.25.708 20.334c.31 1.024.718 2.015 1.22 2.96 2.787-.065 5.83.692 8.663 2.337 2.832 1.645 4.998 3.915 6.323 6.369 1.07-.033 2.134-.17 3.177-.407-.648-3.323-3.406-6.915-7.548-9.323Z"/><path fill="url(#paint2_linear_11565_169621)" d="M32.285 12.5A16.42 16.42 0 0 0 11.846.627c3.546.434 7.48 1.765 11.34 4.007 3.86 2.242 6.967 5.001 9.1 7.868Z"/><path fill="url(#paint3_linear_11565_169621)" d="M27.127 20.358c-1.815-3.013-4.923-5.9-8.753-8.124-3.83-2.225-7.875-3.495-11.389-3.58-3.091-.072-5.411.826-6.363 2.466l-.02.028c-.085.308-.159.616-.226.925 1.33-.525 2.87-.817 4.584-.85 3.81-.071 8.073 1.147 12.008 3.433 3.935 2.286 7.108 5.388 8.932 8.732.818 1.506 1.329 2.99 1.53 4.407.236-.21.467-.428.691-.654l.016-.032c.952-1.641.584-4.101-1.01-6.75Z"/><path fill="url(#paint4_linear_11565_169621)" d="M15.46 17.248C9.598 13.842 3.117 13.309 0 15.685c.006.745.063 1.488.17 2.224a12.904 12.904 0 0 1 2.817-.522c3.483-.262 7.322.709 10.806 2.734 3.484 2.025 6.23 4.88 7.728 8.033.414.864.73 1.771.941 2.706a16.43 16.43 0 0 0 2.017-.953c.522-3.886-3.152-9.251-9.018-12.659Z"/><path fill="url(#paint5_linear_11565_169621)" d="M30.143 15.314c-1.835-3.01-4.97-5.904-8.827-8.144-3.857-2.239-7.918-3.53-11.443-3.633-2.688-.078-4.77.574-5.848 1.804 4.48-.76 10.392.517 16.121 3.845 5.73 3.329 9.767 7.832 11.326 12.1.534-1.545.07-3.676-1.329-5.972Z"/></g><defs><linearGradient id="paint0_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><linearGradient id="paint1_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><linearGradient id="paint2_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><linearGradient id="paint3_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><linearGradient id="paint4_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><linearGradient id="paint5_linear_11565_169621" x1="21.5" x2="6.667" y1="6.5" y2="32" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#ACF47D"/><stop offset="1" stop-color="#00BEF0"/></linearGradient><clipPath id="clip0_11565_169621"><path fill="#fff" d="M0 0h32.285v32H0z"/></clipPath><filter id="filter0_d_11565_169621" width="77.775" height="77.49" x="-22.745" y="-20.47" color-interpolation-filters="sRGB" filterUnits="userSpaceOnUse"><feFlood flood-opacity="0" result="BackgroundImageFix"/><feColorMatrix in="SourceAlpha" result="hardAlpha" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0"/><feOffset dy="2.274"/><feGaussianBlur stdDeviation="11.372"/><feComposite in2="hardAlpha" operator="out"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.1 0"/><feBlend in2="BackgroundImageFix" result="effect1_dropShadow_11565_169621"/><feBlend in="SourceGraphic" in2="effect1_dropShadow_11565_169621" result="shape"/></filter></defs></svg>';
 var LOGO_GITHUB = '<svg width="20" height="20" aria-hidden="true" fill="currentColor" role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>GitHub</title><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>';
 
 
@@ -1573,12 +1581,28 @@ function trendingStamp() {
   el.textContent = t('tokensUpdated').replace('{s}', String(s));
 }
 
+/* Timer auto-refresh dihidupkan ulang (re-arm) setiap kali fetch halaman 1
+ * berhasil, supaya refresh berikutnya selalu tepat 60 detik setelah fetch
+ * terakhir selesai — bukan 60 detik setelah timer dibuat. Tanpa re-arm,
+ * timer 60 detik dan pengecekan umur cache (<60 dtk sejak fetch selesai)
+ * saling berpacu: tick pertama setelah fetch selesai selalu dilewati karena
+ * umurnya masih ~58 detik, sehingga refresh efektif hanya tiap 120 detik
+ * (bug yang membuat tab Token tampak statis; diverifikasi lewat
+ * diag-tokens-refresh.js: 1 request dalam 135 detik, di t=60s saja). */
+function armTokensAutoTimer() {
+  if (trending.autoTimer) { clearInterval(trending.autoTimer); trending.autoTimer = null; }
+  if (currentView !== 'tokens') return;
+  trending.autoTimer = setInterval(function () {
+    /* Dijeda selagi tab browser disembunyikan; visibilitychange di bawah
+     * menyegarkan langsung begitu tab kembali terlihat. */
+    if (currentView === 'tokens' && !document.hidden) refreshTrending(true);
+  }, TRENDING_MIN_MS);
+}
+
 function startTokensAutoRefresh() {
   stopTokensAutoRefresh();
   trending.stampTimer = setInterval(trendingStamp, 1000);
-  trending.autoTimer = setInterval(function () {
-    if (currentView === 'tokens') refreshTrending(false);
-  }, TRENDING_MIN_MS);
+  armTokensAutoTimer();
 }
 function stopTokensAutoRefresh() {
   if (trending.autoTimer) { clearInterval(trending.autoTimer); trending.autoTimer = null; }
@@ -1587,6 +1611,7 @@ function stopTokensAutoRefresh() {
 
 function maybeLoadTrending() {
   if (trending.items.length === 0) refreshTrending(true);
+  else if (Date.now() - trending.lastFetch >= TRENDING_MIN_MS) refreshTrending(true); /* kembali ke tab dengan data usang: segarkan langsung */
   else { trendingStamp(); renderTrending(); } /* data bisa datang dari chip
     contoh Fase 8: daftar harus di-render saat tab dibuka, bukan hanya saat
     fetch dari tab ini sendiri */
@@ -1733,7 +1758,7 @@ function loadTrendingOnce(force) {
     var note = $('#tokensErrorNote');
     if (note) note.remove();
     trendingStamp();
-    if (currentView === 'tokens') renderTrending();
+    if (currentView === 'tokens') { renderTrending(); armTokensAutoTimer(); }
     return items;
   }).catch(function (err) {
     trending.loading = false;
@@ -1743,14 +1768,33 @@ function loadTrendingOnce(force) {
   return trending._promise;
 }
 
+/* Indikator refresh yang terlihat: selama fetch berjalan (dan daftar lama
+ * sudah ada), tombol Refresh menampilkan spinner + "Memperbarui…" dan
+ * nonaktif — supaya pengguna bisa membedakan diam vs sedang refresh.
+ * Stempel "diperbarui X detik lalu" ikut kembali ke 0 detik begitu fetch
+ * berhasil (lastFetch diperbarui). */
+function setTokensUpdating(on) {
+  var btn = $('#tokensRefreshBtn');
+  if (!btn) return;
+  btn.disabled = on;
+  btn.innerHTML = on
+    ? '<span class="spinner spinner-sm" aria-hidden="true"></span> ' + esc(t('tokensUpdating'))
+    : esc(t('tokensRefresh'));
+}
+
 function refreshTrending(force) {
   if (trending.loading) return;
   if (!force && trending.lastFetch && Date.now() - trending.lastFetch < TRENDING_MIN_MS) { trendingStamp(); return; }
   var list = $('#tokensList');
   if (trending.items.length === 0 && list) {
     list.innerHTML = '<div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' + esc(t('tokensLoading')) + '</span></div>';
+  } else if (trending.items.length > 0) {
+    setTokensUpdating(true);
   }
-  loadTrendingOnce(force).catch(function (err) {
+  loadTrendingOnce(force).then(function () {
+    setTokensUpdating(false);
+  }).catch(function (err) {
+    setTokensUpdating(false);
     showTrendingError(err && err.code ? err.code : 'network');
   });
 }
@@ -1993,7 +2037,8 @@ function renderHomeSections() {
     partners.innerHTML =
       '<a class="partner-link" href="https://solana.com" target="_blank" rel="noopener" title="Solana" aria-label="Solana">' + LOGO_SOLANA + '</a>' +
       '<a class="partner-link" href="https://www.coingecko.com" target="_blank" rel="noopener" title="CoinGecko" aria-label="CoinGecko">' + LOGO_COINGECKO + '</a>' +
-      '<a class="partner-link" href="https://dexscreener.com" target="_blank" rel="noopener" title="DexScreener" aria-label="DexScreener"><img class="partner-logo" src="' + LOGO_DEXSCREENER + '" alt="" width="28" height="28"></a>';
+      '<a class="partner-link" href="https://dexscreener.com" target="_blank" rel="noopener" title="DexScreener" aria-label="DexScreener"><img class="partner-logo" src="' + LOGO_DEXSCREENER + '" alt="" width="44" height="44"></a>' +
+      '<a class="partner-link" href="https://jup.ag" target="_blank" rel="noopener" title="Jupiter" aria-label="Jupiter">' + LOGO_JUPITER + '</a>';
   }
   var social = $('#socialLinks');
   if (social) {
@@ -2110,6 +2155,15 @@ document.addEventListener('DOMContentLoaded', function () {
   });
   $('#tokensRefreshBtn').addEventListener('click', function () { refreshTrending(true); });
   $('#tokensMoreBtn').addEventListener('click', loadMoreTrending);
+  /* Auto-refresh dijeda selagi tab browser disembunyikan (dicek di
+   * armTokensAutoTimer); begitu tab kembali terlihat dan data sudah usang,
+   * segarkan langsung. */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && currentView === 'tokens' &&
+        trending.lastFetch && Date.now() - trending.lastFetch >= TRENDING_MIN_MS) {
+      refreshTrending(true);
+    }
+  });
 
   $('#checkBtn').addEventListener('click', function () { runCheck($('#mintInput').value); });
   $('#mintInput').addEventListener('keydown', function (e) {
