@@ -60,7 +60,9 @@
 
 var API_BASE = 'https://api.rugcheck.xyz/v1/tokens';
 var DX_BASE = 'https://api.dexscreener.com';
-var FETCH_TIMEOUT_MS = 25000;
+var FETCH_TIMEOUT_MS = 15000; /* batas per request: spinner tidak pernah
+ * menggantung lebih dari ini; sumber opsional (DexScreener) TIDAK PERNAH
+ * memblokir hasil kritis (lihat fetchReport/runCheck) */
 /* Nama program locker yang dikenal; program lain ditampilkan sebagai ID singkat. */
 var LOCKER_PROGRAMS = {
   '675kPX9MHTjS2zt1qfr1NYHuzeLXfQM9H24wFSUt1Mp8': 'Raydium',
@@ -201,6 +203,7 @@ var I18N = {
     moreLockers: '+{n} locker lainnya',
     marketTitle: 'Data pasar',
     marketEmpty: 'Belum ada pool di DEX — data pasar tidak tersedia untuk token ini.',
+    marketLoading: 'Memuat data pasar…',
     price: 'Harga',
     marketCap: 'Market cap',
     fdv: 'FDV',
@@ -397,6 +400,7 @@ var I18N = {
     moreLockers: '+{n} more lockers',
     marketTitle: 'Market data',
     marketEmpty: 'No DEX pool yet — no market data available for this token.',
+    marketLoading: 'Loading market data…',
     price: 'Price',
     marketCap: 'Market cap',
     fdv: 'FDV',
@@ -857,6 +861,12 @@ function buildLiquidity(summary, full) {
 function fetchReport(mint) {
   var summaryUrl = API_BASE + '/' + mint + '/report/summary';
   var fullUrl = API_BASE + '/' + mint + '/report';
+  /* HANYA data kritis RugCheck yang ditunggu di sini. DexScreener sengaja
+   * TIDAK di-Promise.all: data pasar bersifat opsional dan diambil terpisah
+   * oleh runCheck — bila DexScreener lambat/gagal, hasil RugCheck tetap
+   * tampil tepat waktu dan bagian pasar ditambal belakangan
+   * (updateMarketDependent). Sebelum perbaikan ini, DexScreener yang
+   * menggantung menahan seluruh hasil sampai timeout 25 detik. */
   return Promise.all([
     fetchWithTimeout(summaryUrl, FETCH_TIMEOUT_MS).then(function (res) {
       if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
@@ -867,12 +877,10 @@ function fetchReport(mint) {
       if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
       if (!res.ok) { var e2 = new Error('notfound'); e2.code = 'notfound'; e2.status = res.status; throw e2; }
       return res.json();
-    }),
-    fetchDex(mint)
+    })
   ]).then(function (parts) {
     var summary = parts[0];
     var full = parts[1];
-    var market = parts[2];
     /* Fail-closed: data kritis harus ada dan bertipe benar. */
     if (!summary || typeof summary.score !== 'number' ||
         typeof summary.score_normalised !== 'number' ||
@@ -895,7 +903,11 @@ function fetchReport(mint) {
       freezeAuthority: full.freezeAuthority,
       holders: buildHolders(full),
       liquidity: buildLiquidity(summary, full),
-      market: market
+      /* Data pasar menyusul lewat updateMarketDependent; marketPending=true
+       * membuat section pasar/chart menampilkan status "memuat", bukan
+       * "tidak tersedia" (yang baru benar bila DexScreener sudah menjawab). */
+      market: null,
+      marketPending: true
     };
   }).catch(function (err) {
     if (err && err.code) throw err;
@@ -1071,7 +1083,11 @@ function liquiditySection(r) {
 function marketSection(r) {
   var html = '<div class="report-section"><h3>' + esc(t('marketTitle')) + '</h3>';
   var m = r.market;
-  if (!m) {
+  if (r.marketPending) {
+    /* DexScreener masih dimuat (tidak memblokir hasil RugCheck): tampilkan
+     * status memuat, BUKAN "tidak tersedia". */
+    html += '<div class="section-empty"><span class="spinner" aria-hidden="true"></span> ' + esc(t('marketLoading')) + '</div>';
+  } else if (!m) {
     html += '<div class="section-empty">' + esc(t('marketEmpty')) + '</div>';
   } else {
     html += '<div class="stat-grid">' +
@@ -1439,6 +1455,12 @@ function loadChartData() {
 
 function chartSection(r) {
   var html = '<div class="report-section" id="chartSection"><h3>' + esc(t('chartTitle')) + '</h3>';
+  if (r.marketPending) {
+    /* Data pasar masih dimuat — pool belum diketahui, jadi chart belum bisa
+     * diputuskan tersedia atau tidak. */
+    html += '<div class="section-empty"><span class="spinner" aria-hidden="true"></span> ' + esc(t('chartLoading')) + '</div></div>';
+    return html;
+  }
   if (!r.market || !r.market.pairAddress) {
     html += '<div class="section-empty">' + esc(t('chartUnavailable')) + '</div></div>';
     return html;
@@ -1533,7 +1555,7 @@ function renderResult(r) {
       '<p class="mint-line">' + esc(r.mint) +
         ' <button type="button" id="copyLinkBtn">' + esc(t('copyLink')) + '</button>' +
       '</p>' +
-      '<div class="token-links">' + tokenLinksHtml(r) + '</div>' +
+      '<div class="token-links" id="tokenLinksWrap">' + tokenLinksHtml(r) + '</div>' +
 
       '<div class="verdict ' + levelCls + '">' +
         '<div class="verdict-score">' + norm + '</div>' +
@@ -1557,9 +1579,9 @@ function renderResult(r) {
 
       holdersSection(r) +
       liquiditySection(r) +
-      marketSection(r) +
-      chartSection(r) +
-      linksSection(r) +
+      '<div id="marketWrap">' + marketSection(r) + '</div>' +
+      '<div id="chartWrap">' + chartSection(r) + '</div>' +
+      '<div id="linksWrap">' + linksSection(r) + '</div>' +
     '</div>';
 
   var copyBtn = $('#copyLinkBtn');
@@ -1580,6 +1602,29 @@ function renderResult(r) {
     holdersToggle.setAttribute('aria-expanded', String(holdersExpanded));
   });
 
+  initChartSection(r);
+}
+
+/* Menambal bagian yang bergantung pada data pasar SETELAH hasil RugCheck
+ * tampil — dipanggil saat fetchDex selesai (berhasil maupun gagal/timeout).
+ * Hanya me-render ulang keempat wadah yang bergantung pada market (ikon
+ * tautan, data pasar, chart, tautan keluar); skor, holder, dan liquidity
+ * tidak disentuh, chart yang sudah jalan tidak di-restart, dan holder yang
+ * sedang dibuka tetap terbuka. Diabaikan bila pengguna sudah memulai cek
+ * lain atau hasil ini bukan lagi hasil terakhir (cegah tambalan basi
+ * menimpa cek yang lebih baru). */
+function updateMarketDependent(r) {
+  if (!r || lastMint !== r.mint || !lastResult || lastResult.mint !== r.mint) return;
+  var links = $('#tokenLinksWrap');
+  if (links) links.innerHTML = tokenLinksHtml(r);
+  var mw = $('#marketWrap');
+  if (mw) mw.innerHTML = marketSection(r);
+  var cw = $('#chartWrap');
+  if (cw) cw.innerHTML = chartSection(r);
+  var lw = $('#linksWrap');
+  if (lw) lw.innerHTML = linksSection(r);
+  /* Kalau pair sudah ada, chart baru bisa di-init sekarang; kalau tidak ada
+   * pair, initChartSection berhenti dini seperti biasa. */
   initChartSection(r);
 }
 
@@ -1951,13 +1996,31 @@ function runCheck(mint, opts) {
   setCheckingUI(true);
   renderLoading();
 
+  /* Data pasar (DexScreener, opsional) diambil PARALEL tapi TIDAK PERNAH
+   * menahan hasil kritis: fetchReport hanya menunggu RugCheck. Bila Dex
+   * sudah selesai sebelum RugCheck, hasilnya langsung dipakai di render
+   * awal; bila belum, hasil tampil dulu dengan status "memuat" di bagian
+   * pasar/chart, lalu ditambal saat Dex menjawab (atau gagal). */
+  var dexMarket = null;
+  var dexSettled = false;
+  var dexP = fetchDex(mint).then(function (m) { dexMarket = m; dexSettled = true; return m; });
+
   fetchReport(mint).then(function (result) {
+    if (dexSettled) { result.market = dexMarket; result.marketPending = false; }
     lastResult = result;
     setCheckingUI(false);
     /* Timeframe default dari Setting diterapkan tiap membuka chart baru. */
     chartState.tf = getDefaultChartTf();
     renderResult(result);
     saveHistory(result);
+    if (!dexSettled) {
+      dexP.then(function (m) {
+        if (lastMint !== mint || !lastResult || lastResult.mint !== mint) return;
+        lastResult.market = m;
+        lastResult.marketPending = false;
+        updateMarketDependent(lastResult);
+      });
+    }
   }).catch(function (err) {
     lastResult = null;
     setCheckingUI(false);
