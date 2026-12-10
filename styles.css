@@ -287,12 +287,13 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .how-text strong { display: block; margin-bottom: 2px; }
 .how-text span { color: var(--muted); font-size: 14px; }
 .partners-about-card { text-align: center; }
-.partners-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; margin-top: 4px; }
-.partner-link { display: inline-flex; align-items: center; line-height: 0; opacity: .92; transition: opacity .15s ease, transform .15s ease; }
+.partners-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: center; gap: 28px; margin: 4px 0 20px; }
+.partner-link { display: inline-flex; flex-direction: column; align-items: center; gap: 7px; text-decoration: none; line-height: 1.25; opacity: .92; transition: opacity .15s ease, transform .15s ease; }
+.partner-link:hover, .partner-link:focus, .partner-link:active, .partner-link:visited { text-decoration: none; }
 .partner-link:hover { opacity: 1; transform: translateY(-1px); }
 .partner-link svg, .partner-link img.partner-logo { display: block; height: 44px; width: auto; }
 .partner-link img.partner-logo { border-radius: 8px; }
-.section-divider { border: 0; border-top: 1px solid var(--border); margin: 22px auto; max-width: 260px; }
+.partner-name { font-size: 13px; font-weight: 600; color: var(--text); text-align: center; }
 .partners-about-card p { color: var(--muted); margin: 0 0 14px; }
 .partners-about-card .token-links { margin-bottom: 0; justify-content: center; }
 

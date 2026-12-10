@@ -2049,10 +2049,10 @@ function renderHomeSections() {
   var partners = $('#partnersRow');
   if (partners) {
     partners.innerHTML =
-      '<a class="partner-link" href="https://solana.com" target="_blank" rel="noopener" title="Solana" aria-label="Solana">' + LOGO_SOLANA + '</a>' +
-      '<a class="partner-link" href="https://www.coingecko.com" target="_blank" rel="noopener" title="CoinGecko" aria-label="CoinGecko">' + LOGO_COINGECKO + '</a>' +
-      '<a class="partner-link" href="https://dexscreener.com" target="_blank" rel="noopener" title="DexScreener" aria-label="DexScreener"><img class="partner-logo" src="' + LOGO_DEXSCREENER + '" alt="" width="44" height="44"></a>' +
-      '<a class="partner-link" href="https://jup.ag" target="_blank" rel="noopener" title="Jupiter" aria-label="Jupiter">' + LOGO_JUPITER + '</a>';
+      '<a class="partner-link" href="https://solana.com" target="_blank" rel="noopener" aria-label="Solana">' + LOGO_SOLANA + '<span class="partner-name">Solana</span></a>' +
+      '<a class="partner-link" href="https://www.coingecko.com" target="_blank" rel="noopener" aria-label="CoinGecko">' + LOGO_COINGECKO + '<span class="partner-name">CoinGecko</span></a>' +
+      '<a class="partner-link" href="https://dexscreener.com" target="_blank" rel="noopener" aria-label="DexScreener"><img class="partner-logo" src="' + LOGO_DEXSCREENER + '" alt="" width="44" height="44"><span class="partner-name">DexScreener</span></a>' +
+      '<a class="partner-link" href="https://jup.ag" target="_blank" rel="noopener" aria-label="Jupiter">' + LOGO_JUPITER + '<span class="partner-name">Jupiter</span></a>';
   }
   var social = $('#socialLinks');
   if (social) {
