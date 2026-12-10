@@ -279,16 +279,22 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .token-link svg { flex: 0 0 auto; }
 .token-link img.token-link-logo { display: block; width: 20px; height: 20px; border-radius: 4px; }
 
-/* ---------- Home: section Partner + About singkat ---------- */
-.partners-card { text-align: center; }
+/* ---------- Home: Cara Kerja + section Partner & About singkat ---------- */
+.how-card { text-align: center; }
+.how-steps { list-style: none; margin: 4px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.how-steps li { display: flex; gap: 12px; align-items: flex-start; text-align: left; }
+.how-num { flex: 0 0 auto; width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); font-weight: 700; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+.how-text strong { display: block; margin-bottom: 2px; }
+.how-text span { color: var(--muted); font-size: 14px; }
+.partners-about-card { text-align: center; }
 .partners-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 28px; margin-top: 4px; }
 .partner-link { display: inline-flex; align-items: center; line-height: 0; opacity: .92; transition: opacity .15s ease, transform .15s ease; }
 .partner-link:hover { opacity: 1; transform: translateY(-1px); }
 .partner-link svg, .partner-link img.partner-logo { display: block; height: 44px; width: auto; }
 .partner-link img.partner-logo { border-radius: 8px; }
-.about-short-card { text-align: center; }
-.about-short-card p { color: var(--muted); margin: 0 0 14px; }
-.about-short-card .token-links { margin-bottom: 0; justify-content: center; }
+.section-divider { border: 0; border-top: 1px solid var(--border); margin: 22px auto; max-width: 260px; }
+.partners-about-card p { color: var(--muted); margin: 0 0 14px; }
+.partners-about-card .token-links { margin-bottom: 0; justify-content: center; }
 
 .verdict {
   display: flex; align-items: center; gap: 18px;
@@ -487,6 +493,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
   .btn-primary { width: 100%; }
   .auth-grid { grid-template-columns: 1fr; }
   .verdict-score { font-size: 36px; }
+  .how-steps { grid-template-columns: 1fr; }
 }
 
 /* ---------- Fase 2: holder, liquidity, market, links ---------- */
