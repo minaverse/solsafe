@@ -2,11 +2,19 @@
 
 Cek keamanan token Solana sebelum membeli. Tempel alamat mint dan lihat laporan risikonya dalam hitungan detik: skor risiko, risiko yang terdeteksi, otoritas mint/freeze, sebaran holder, liquidity yang terkunci, dan data pasar.
 
-**Frontend:** ![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+## Tech Stack
 
-**Data:** ![Solana](https://img.shields.io/badge/Solana-9945FF?logo=solana&logoColor=white) ![CoinGecko](https://img.shields.io/badge/CoinGecko-8DC63F?logo=coingecko&logoColor=white) ![GeckoTerminal](https://img.shields.io/badge/GeckoTerminal-4BCC00?logo=coingecko&logoColor=white) ![DexScreener](https://img.shields.io/badge/DexScreener-17181C) ![RugCheck](https://img.shields.io/badge/RugCheck-FFD60A)
+### Frontend
 
-**Hosting:** ![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+
+### Data
+
+![Solana](https://img.shields.io/badge/Solana-9945FF?logo=solana&logoColor=white) ![CoinGecko](https://img.shields.io/badge/CoinGecko-8DC63F?logo=coingecko&logoColor=white) ![GeckoTerminal](https://img.shields.io/badge/GeckoTerminal-4BCC00?logo=coingecko&logoColor=white) ![DexScreener](https://img.shields.io/badge/DexScreener-17181C) ![RugCheck](https://img.shields.io/badge/RugCheck-FFD60A)
+
+### Hosting
+
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
 
 Buka langsung: https://minaverse.github.io/solsafe/
 
