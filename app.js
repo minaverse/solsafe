@@ -1769,7 +1769,7 @@ function trendingRowHtml(it) {
   var txTxt = (tx && typeof tx.buys === 'number' && typeof tx.sells === 'number')
     ? fmtNum(tx.buys) + ' ' + t('tokensBuys') + ' / ' + fmtNum(tx.sells) + ' ' + t('tokensSells') : '—';
   var icon = it.image
-    ? '<img class="token-icon" src="' + esc(it.image) + '" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+    ? '<img class="token-icon" src="' + esc(it.image) + '" alt="" loading="lazy">'
     : '<span class="token-icon token-icon-fallback" aria-hidden="true">' + esc((it.symbol || it.name || '?').charAt(0)) + '</span>';
   return '<li class="token-row" data-mint="' + esc(it.mint) + '">' +
     '<div class="token-main">' + icon +
@@ -1837,6 +1837,11 @@ function renderTrending(prev) {
   list.innerHTML = '<ul class="token-list">' + trending.items.map(trendingRowHtml).join('') + '</ul>';
   list.querySelectorAll('.token-check-btn').forEach(function (btn) {
     btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
+  });
+  /* Ikon token yang gagal dimuat disembunyikan — tanpa inline onerror,
+   * supaya halaman tetap jalan di bawah Content-Security-Policy. */
+  list.querySelectorAll('img.token-icon').forEach(function (img) {
+    img.addEventListener('error', function () { img.style.display = 'none'; });
   });
   flashTrendingRows(prev);
   var moreBtn = $('#tokensMoreBtn');
