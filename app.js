@@ -85,7 +85,7 @@ var EXAMPLES = [
 var I18N = {
   id: {
     appTagline: 'Cek keamanan token Solana sebelum beli',
-    navCheck: 'Cek Token',
+    navCheck: 'Home',
     navTokens: 'Token',
     navHistory: 'Riwayat',
     navHowto: 'Cara Menggunakan',
@@ -141,7 +141,7 @@ var I18N = {
     howtoTitle: 'Cara Menggunakan',
     howtoSub: 'Tiga langkah mudah memeriksa token sebelum membeli.',
     howtoStep1Title: 'Tempel alamat mint',
-    howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Cek Token — atau ketuk salah satu token trending di bawah kolom.',
+    howtoStep1Body: 'Tempel alamat mint token Solana (44 karakter base58) ke kolom pencarian di halaman Home — atau ketuk salah satu token trending di bawah kolom.',
     howtoStep2Title: 'Tekan "Cek Keamanan"',
     howtoStep2Body: 'Tekan tombolnya dan tunggu beberapa detik selagi SolSafe mengambil data dari RugCheck dan DexScreener. Hasilnya terbuka di halaman sendiri — ketuk "Kembali" untuk kembali ke halaman utama.',
     howtoStep3Title: 'Baca skor beserta flag-nya',
@@ -280,7 +280,7 @@ var I18N = {
   },
   en: {
     appTagline: 'Check a Solana token’s safety before you buy',
-    navCheck: 'Check Token',
+    navCheck: 'Home',
     navTokens: 'Token',
     navHistory: 'History',
     navHowto: 'How to Use',
@@ -336,7 +336,7 @@ var I18N = {
     howtoTitle: 'How to Use',
     howtoSub: 'Three easy steps to check a token before you buy.',
     howtoStep1Title: 'Paste the mint address',
-    howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Check Token page — or tap one of the trending tokens below the input.',
+    howtoStep1Body: 'Paste the Solana token mint address (44 base58 characters) into the search box on the Home page — or tap one of the trending tokens below the input.',
     howtoStep2Title: 'Press "Check Safety"',
     howtoStep2Body: 'Press the button and wait a few seconds while SolSafe fetches data from RugCheck and DexScreener. The result opens on its own page — tap "Back" to return to the main page.',
     howtoStep3Title: 'Read the score with its flags',
@@ -688,7 +688,7 @@ var currentView = 'check';
 
 function showView(name) {
   currentView = name;
-  /* Halaman hasil termasuk alur cek, jadi item "Cek Token" tetap aktif. */
+  /* Halaman hasil termasuk alur cek, jadi item "Home" tetap aktif. */
   var navName = name === 'result' ? 'check' : name;
   document.querySelectorAll('.nav-item').forEach(function (btn) {
     btn.classList.toggle('active', btn.getAttribute('data-view') === navName);
