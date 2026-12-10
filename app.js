@@ -2151,9 +2151,11 @@ function resetSettings() {
     localStorage.removeItem(AUTO_REFRESH_KEY);
     localStorage.removeItem(LANG_KEY);
     localStorage.removeItem(THEME_KEY);
+    localStorage.removeItem(SIDEBAR_KEY);
   } catch (e) { /* ignore */ }
   lang = 'id';
   applyTheme('light');
+  applySidebarCollapsed();
   applyChartTheme();
   applyI18n();
   settingsNote('settingsResetDone');
