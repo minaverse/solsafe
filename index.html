@@ -5,6 +5,10 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SolSafe — Cek Keamanan Token Solana</title>
   <meta name="description" content="SolSafe: tempel alamat mint token Solana, lihat skor risiko, sebaran holder, status liquidity, dan data pasar dari RugCheck & DexScreener — gratis, tanpa dompet, tanpa akun.">
+  <!-- Content-Security-Policy: skrip hanya dari file sendiri (blokir inline
+       handler + skrip injeksi); style inline tetap diizinkan karena lebar
+       bar dan donat dibuat dinamis dari data. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://api.rugcheck.xyz https://api.dexscreener.com https://api.geckoterminal.com; object-src 'none'; base-uri 'self'">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
