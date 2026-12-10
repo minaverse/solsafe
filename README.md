@@ -1,67 +1,101 @@
 # SolSafe
 
-Check the safety of a Solana token before you buy it. Paste a mint address and get a risk report in seconds: risk score, detected risks, mint/freeze authority, holder distribution, locked liquidity, and market data.
+Cek keamanan token Solana sebelum membeli. Tempel alamat mint dan lihat laporan risikonya dalam hitungan detik: skor risiko, risiko yang terdeteksi, otoritas mint/freeze, sebaran holder, liquidity yang terkunci, dan data pasar.
 
-![SolSafe — full BONK report](screenshot.png)
+Buka langsung: https://minaverse.github.io/solsafe/
 
-Live: https://minaverse.github.io/solsafe/
+## Tampilan
 
-## Features
+### Home
 
-- **Risk score** — RugCheck score (0 = lowest risk, 100 = highest) with Good / Warning / Danger levels, plus the raw score.
-- **Detected risks** — every flag RugCheck found, shown next to the score, never a bare number.
-- **Authorities** — mint authority and freeze authority status (renounced or still active).
-- **Holder distribution** — donut chart of the top holders, with the full top-10 list behind a "Show more" button.
-- **Liquidity** — locked/burned liquidity percentage, detected lockers (Raydium, Jupiter Lock, …), and total pool liquidity.
-- **Market data** — price, market cap, FDV, 24h volume, main pair, and pair age from DexScreener.
-- **Live price & price chart** — candle chart (1H / 4H / 1D) from GeckoTerminal with a live price that refreshes every 30 seconds. Tokens without a DEX pool show "chart not available" instead.
-- **Result page** — every check opens on its own full page (shareable via `?mint=…`, browser back button works). Right under the token name there are quick links: Solscan, the token's X/Twitter (only when the pair lists one), and "Buy on DEX" (opens the main pair on DexScreener).
-- **Collapsible sidebar** — on desktop the sidebar collapses to icons only (preference saved); on mobile it opens as an off-canvas drawer from a hamburger button.
-- **Trending Tokens** — the Solana tokens with the most trading activity right now, with 1H / 6H / 24H filters; tap "Check" on any row to check that token. Trending is not a safety signal. Data: GeckoTerminal.
-- **Settings** — language, light/dark theme, default chart timeframe, live-price auto-refresh on/off, and clear-history, all saved on your device.
-- **Bilingual UI** — Indonesian and English, with a toggle (default: Indonesian).
-- **Light & dark mode** — with a toggle, saved on your device.
-- **Shareable results** — every check is reflected in the URL (`?mint=…`).
-- **History** — your last 10 checks, stored locally in your browser.
+![Home SolSafe](screenshot-home.png)
 
-## How to use
+### Token trending
 
-1. Open https://minaverse.github.io/solsafe/
-2. Paste a Solana token mint address — or tap one of the trending-token chips under the input (top 3 trending tokens; SOL / BONK / JUP are shown as a fallback if trending data cannot load).
-3. Read the report. Green does not mean "safe": it means RugCheck found few or no issues. Always do your own research.
+![Token trending SolSafe](screenshot-tokens.png)
 
-## Data sources
+### Hasil pengecekan token (BONK)
 
-| Source | Used for | Key needed |
+![Hasil pengecekan BONK](screenshot-check.png)
+
+## Stack
+
+### Frontend
+
+![HTML5](https://img.shields.io/badge/HTML5-E34F26?logo=html5&logoColor=white) ![CSS3](https://img.shields.io/badge/CSS3-1572B6?logo=css&logoColor=white) ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?logo=javascript&logoColor=black)
+
+### Data
+
+![Solana](https://img.shields.io/badge/Solana-9945FF?logo=solana&logoColor=white) ![CoinGecko](https://img.shields.io/badge/CoinGecko-8DC63F?logo=coingecko&logoColor=white) ![GeckoTerminal](https://img.shields.io/badge/GeckoTerminal-4BCC00?logo=coingecko&logoColor=white) ![DexScreener](https://img.shields.io/badge/DexScreener-17181C) ![RugCheck](https://img.shields.io/badge/RugCheck-FFD60A)
+
+### Hosting
+
+![GitHub Pages](https://img.shields.io/badge/GitHub_Pages-222222?logo=githubpages&logoColor=white)
+
+## Fitur
+
+- **Skor risiko** — skor RugCheck (0 = risiko terendah, 100 = risiko tertinggi) dengan level Aman / Peringatan / Bahaya, plus skor mentahnya.
+- **Risiko yang terdeteksi** — semua flag yang ditemukan RugCheck, ditampilkan di samping skor, bukan sekadar angka.
+- **Otoritas token** — status mint authority dan freeze authority (sudah dicabut atau masih aktif).
+- **Sebaran holder** — grafik donat holder teratas, dengan daftar lengkap top 10 di balik tombol "Lihat selengkapnya".
+- **Liquidity** — persentase liquidity yang terkunci/dibakar, locker yang terdeteksi (Raydium, Jupiter Lock, …), dan total liquidity.
+- **Data pasar** — harga, market cap, FDV, volume 24 jam, pair utama, dan umur pair dari DexScreener.
+- **Harga live & grafik harga** — grafik candle (1H / 4H / 1D) dari GeckoTerminal dengan harga live yang diperbarui otomatis tiap 30 detik. Token tanpa pool DEX menampilkan "grafik tidak tersedia".
+- **Halaman hasil sendiri** — setiap pengecekan terbuka di halaman penuh (bisa dibagikan lewat `?mint=…`, tombol kembali browser berfungsi). Tepat di bawah nama token ada tautan cepat berupa ikon logo: Solscan, X/Twitter token (hanya bila pair mencantumkannya), dan "Beli di DEX" (membuka pair utama di DexScreener).
+- **Token trending** — token Solana yang paling ramai diperdagangkan saat ini, dengan filter 1H / 6H / 24H, refresh otomatis tiap 60 detik, dan tombol "Muat lebih banyak"; ketuk "Cek" di baris mana pun untuk memeriksa token itu. Trending bukan sinyal keamanan.
+- **Contoh token trending** — di Home, tombol contoh menampilkan 3 token trending teratas (SOL / BONK / JUP sebagai cadangan bila data trending gagal dimuat).
+- **Setting** — bahasa, tema terang/gelap, timeframe default grafik, nyala-mati refresh harga live, dan hapus riwayat, semua tersimpan di perangkat.
+- **Sidebar** — di desktop sidebar bisa diperkecil menjadi ikon saja (preferensi tersimpan); di mobile sidebar terbuka sebagai drawer dari tombol hamburger.
+- **Dwibahasa** — Indonesia dan Inggris, dengan toggle (default: Indonesia).
+- **Riwayat** — 10 pengecekan terakhir, tersimpan lokal di browser.
+
+## Cara memakai
+
+1. Buka https://minaverse.github.io/solsafe/
+2. Tempel alamat mint token Solana — atau ketuk salah satu chip token trending di bawah kolom input.
+3. Baca laporannya. Skor hijau bukan berarti "aman": artinya RugCheck menemukan sedikit atau tidak ada masalah. Selalu lakukan riset sendiri.
+
+## Sumber data
+
+| Sumber | Dipakai untuk | API key |
 | --- | --- | --- |
-| [RugCheck API](https://api.rugcheck.xyz) | Risk score, risks, authorities, holders, locked liquidity | No |
-| [DexScreener API](https://api.dexscreener.com) | Price, market cap, FDV, volume, pairs, live price | No |
-| [GeckoTerminal API](https://api.geckoterminal.com) | Price-chart candles (OHLCV), trending pools | No |
+| [RugCheck API](https://api.rugcheck.xyz) | Skor risiko, risiko, otoritas, holder, liquidity terkunci | Tidak |
+| [DexScreener API](https://api.dexscreener.com) | Harga, market cap, FDV, volume, pair, harga live | Tidak |
+| [GeckoTerminal API](https://api.geckoterminal.com) | Candle grafik harga (OHLCV), token trending | Tidak |
 
-All data is fetched directly from your browser. There is no backend, no account, no wallet connection, and no API key.
+Semua data diambil langsung dari browser. Tidak ada backend, akun, koneksi wallet, atau API key.
 
-## Fail-closed
+## Keamanan
 
-If an API fails, times out, or returns incomplete data, SolSafe shows "Incomplete data — check manually" instead of a green verdict. A safety verdict is never shown from partial data.
+Bila API gagal, timeout, atau mengembalikan data yang tidak lengkap, SolSafe menampilkan "Data tidak lengkap — cek manual" dan bukan verdict hijau. Verdict keamanan tidak pernah ditampilkan dari data yang tidak lengkap.
 
-## Tech
+## Struktur file
 
-- HTML + CSS + vanilla JavaScript — no framework, no build step.
-- Chart library: [TradingView Lightweight Charts v4.2.3](https://github.com/tradingview/lightweight-charts) (Apache 2.0), vendored in `lib/` — no CDN dependency at runtime.
-- Hosted free on GitHub Pages.
+| File | Isi |
+| --- | --- |
+| `index.html` | Struktur halaman |
+| `styles.css` | Tampilan |
+| `app.js` | Logika pengecekan, grafik, trending, dan setting |
+| `lib/` | Library grafik TradingView Lightweight Charts v4.2.3 (Apache 2.0), disimpan lokal — tanpa CDN saat runtime |
+| `screenshot-home.png` | Tampilan Home |
+| `screenshot-tokens.png` | Tampilan tab Token |
+| `screenshot-check.png` | Tampilan hasil pengecekan |
+| `README.md` | Dokumentasi ini |
 
-To run locally, serve the folder with any static server, for example:
+Untuk menjalankan lokal, sajikan folder ini dengan server statis apa pun, contoh:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-then open http://localhost:8000/
+lalu buka http://localhost:8000/
 
-## Disclaimer
+## Contributors
 
-SolSafe only shows public data from RugCheck, DexScreener, and GeckoTerminal as an early screening layer. Scores can change over time and do not guarantee that a token is safe. This is not financial advice — always do your own research.
+Thanks to all contributors
 
-## License
+[![Contributors](https://contrib.rocks/image?repo=minaverse/solsafe)](https://github.com/minaverse/solsafe/graphs/contributors)
 
-MIT — see [LICENSE](LICENSE).
+## Lisensi
+
+MIT — lihat [LICENSE](LICENSE).
