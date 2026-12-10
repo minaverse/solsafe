@@ -598,6 +598,7 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .token-id { flex: 1; min-width: 0; }
 .token-name { font-weight: 700; font-size: 16px; }
 .token-symbol-sm {
+  margin-left: 8px;
   padding: 2px 8px; border-radius: 999px;
   background: var(--accent-soft); color: var(--accent);
   font-size: 12px; font-weight: 700;
