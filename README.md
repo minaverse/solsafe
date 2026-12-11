@@ -106,8 +106,8 @@ lalu buka http://localhost:8000/
 
 Thanks to all contributors
 
-[![minaverse](assets/contributor-minaverse-v2.png)](https://github.com/minaverse)
-[![srinvokers](assets/contributor-srinvokers-v2.png)](https://github.com/srinvokers)
+<a href="https://github.com/minaverse"><img src="assets/contributor-minaverse-v2.png" width="64" alt="minaverse"></a>
+<a href="https://github.com/srinvokers"><img src="assets/contributor-srinvokers-v2.png" width="64" alt="srinvokers"></a>
 
 ## Lisensi
 
