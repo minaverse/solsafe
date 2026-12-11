@@ -8,7 +8,7 @@
   <!-- Content-Security-Policy: skrip hanya dari file sendiri (blokir inline
        handler + skrip injeksi); style inline tetap diizinkan karena lebar
        bar dan donat dibuat dinamis dari data. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://api.rugcheck.xyz https://api.dexscreener.com https://api.geckoterminal.com; object-src 'none'; base-uri 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; connect-src https://api.rugcheck.xyz https://api.dexscreener.com https://api.geckoterminal.com https://mainnet.helius-rpc.com; object-src 'none'; base-uri 'self'">
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -49,6 +49,10 @@
         <button class="nav-item" data-view="tokens" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg>
           <span data-i18n="navTokens">Token</span>
+        </button>
+        <button class="nav-item" data-view="wallet" type="button">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg>
+          <span data-i18n="navWallet">Dompet</span>
         </button>
         <button class="nav-item" data-view="history" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
@@ -174,6 +178,27 @@
             <button id="tokensMoreBtn" class="btn-ghost" type="button" hidden data-i18n="tokensLoadMore">Muat lebih banyak</button>
           </div>
         </div>
+      </section>
+
+      <!-- ======= VIEW: SCAN DOMPET ======= -->
+      <section id="view-wallet" class="view" hidden>
+        <header class="page-head">
+          <h1 data-i18n="walletTitle">Scan Dompet</h1>
+          <p data-i18n="walletSub">Tempel alamat wallet Solana, lihat skor keamanan semua token di dalamnya.</p>
+        </header>
+
+        <div class="card check-card">
+          <label for="walletInput" data-i18n="walletInputLabel">Alamat wallet</label>
+          <div class="input-row">
+            <input id="walletInput" type="text" inputmode="text" autocomplete="off" spellcheck="false"
+                   placeholder="Tempel alamat wallet Solana (44 karakter base58)"
+                   aria-describedby="walletError">
+            <button id="walletScanBtn" class="btn-primary" type="button" data-i18n="walletScanBtn">Scan Dompet</button>
+          </div>
+          <p class="field-error" id="walletError" hidden></p>
+        </div>
+
+        <div id="walletArea" aria-live="polite"></div>
       </section>
 
       <!-- ======= VIEW: RIWAYAT ======= -->

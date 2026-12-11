@@ -1,8 +1,10 @@
 /* SolSafe — Fase 1 + Fase 2 + Fase 4 (chart harga live) + Fase 5 (token
  * trending & halaman hasil sendiri) + Fase 6/7 (ikon tautan & sidebar
- * mobile) + Fase 8 (chip contoh = 3 token trending teratas)
+ * mobile) + Fase 8 (chip contoh = 3 token trending teratas) + Fase 2
+ * lanjutan (Scan Dompet & Kartu Laporan)
  * Client-side, tanpa backend. Data dari RugCheck API, DexScreener API, dan
- * GeckoTerminal API (ketiganya gratis, tanpa key).
+ * GeckoTerminal API (ketiganya gratis, tanpa key), plus Solana JSON-RPC
+ * Helius untuk Scan Dompet (key gratis, terlihat di URL RPC_URL di bawah).
  * ATURAN KERAS: kalau data KRITIS RugCheck gagal / timeout / tidak lengkap ->
  * tampilkan "Data tidak lengkap", JANGAN PERNAH menampilkan verdict hijau dari
  * data setengah jadi. DexScreener bersifat opsional per bagian: kalau gagal,
@@ -75,6 +77,23 @@ var THEME_KEY = 'solsafe-theme';
 var CHART_TF_KEY = 'solsafe-chart-tf';
 var AUTO_REFRESH_KEY = 'solsafe-autorefresh';
 var GT_TRENDING = 'https://api.geckoterminal.com/api/v2/networks/solana/trending_pools';
+var RPC_URL = 'https://mainnet.helius-rpc.com/?api-key=4d3334a8-4595-43d0-9d06-63648d4d542c'; /* Helius Solana JSON-RPC,
+ * dipakai Scan Dompet (getTokenAccountsByOwner + getBalance). Key gratis
+ * (Free, 1M credits/bulan, tanpa kartu) dan terlihat di URL ini — disetujui
+ * Karina 2026-12-11; ini BUKAN private key, hanya untuk baca data publik.
+ * Harus ada di connect-src CSP di index.html.
+ * CATATAN: api.mainnet-beta.solana.com TIDAK dipakai — endpoint itu
+ * mengembalikan 403 "Access forbidden" untuk request yang membawa header
+ * Origin (browser), jadi tidak bisa dipakai dari GitHub Pages.
+ * solana-rpc.publicnode.com JUGA tidak dipakai — getTokenAccountsByOwner
+ * tetap 403 "Request blocked" di sana walau sudah memakai token personal
+ * Allnodes (token valid, tapi tidak membuka metode terindeks Solana).
+ * Helius terverifikasi via curl ber-Origin 2026-12-11: getTokenAccountsByOwner
+ * SPL 200 (44 akun) + Token-2022 200 (51 akun), getBalance 200. */
+var TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
+var TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
+var WALLET_MAX_TOKENS = 100; /* token terbanyak yang dicek per scan (saldo terbesar dulu) */
+var WALLET_CONCURRENCY = 3; /* cek RugCheck + DexScreener paralel per token */
 var BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
 var EXAMPLES = [
@@ -280,7 +299,33 @@ var I18N = {
     settingsReset: 'Reset pengaturan',
     settingsResetBtn: 'Reset',
     settingsResetDone: 'Pengaturan direset.',
-    chartAutoRefreshOff: 'refresh otomatis mati'
+    chartAutoRefreshOff: 'refresh otomatis mati',
+    navWallet: 'Dompet',
+    walletTitle: 'Scan Dompet',
+    walletSub: 'Tempel alamat wallet Solana, lihat skor keamanan semua token di dalamnya.',
+    walletInputLabel: 'Alamat wallet',
+    walletScanBtn: 'Scan Dompet',
+    walletScanning: 'Memindai…',
+    walletInvalid: 'Alamat wallet tidak valid. Harus 32–44 karakter base58 (tanpa 0, O, I, l).',
+    walletSol: 'Saldo SOL',
+    walletTokens: 'Token',
+    walletRisky: 'Token berisiko',
+    walletTotalValue: 'Estimasi total nilai',
+    walletChecking: 'Mengecek {a} dari {b} token…',
+    walletEmpty: 'Wallet ini tidak punya token.',
+    walletRpcError: 'Gagal mengambil data wallet. Periksa koneksi internetmu, lalu coba lagi.',
+    walletRate: 'Terlalu banyak permintaan. Tunggu sebentar, lalu coba lagi.',
+    walletBlocked: 'RPC publik tidak mengizinkan pengecekan dompet dari browser, jadi scan tidak bisa berjalan. Fitur ini butuh kunci RPC.',
+    walletTooMany: 'Menampilkan {n} token terbesar — {m} token lain tidak dicek.',
+    walletIncomplete: 'Data tidak lengkap',
+    walletUnknownToken: 'Token tidak dikenal',
+    walletAmount: 'Jumlah',
+    walletValue: 'Nilai',
+    walletScore: 'Skor',
+    shareBtn: 'Bagikan',
+    shareDownloaded: 'Gambar tersimpan',
+    shareFailed: 'Gagal membuat gambar. Coba lagi.',
+    shareDisclaimer: 'Bukan saran investasi'
   },
   en: {
     appTagline: 'Check a Solana token’s safety before you buy',
@@ -477,7 +522,33 @@ var I18N = {
     settingsReset: 'Reset settings',
     settingsResetBtn: 'Reset',
     settingsResetDone: 'Settings reset.',
-    chartAutoRefreshOff: 'auto-refresh off'
+    chartAutoRefreshOff: 'auto-refresh off',
+    navWallet: 'Wallet',
+    walletTitle: 'Scan Wallet',
+    walletSub: 'Paste a Solana wallet address to see the safety score of every token in it.',
+    walletInputLabel: 'Wallet address',
+    walletScanBtn: 'Scan Wallet',
+    walletScanning: 'Scanning…',
+    walletInvalid: 'Invalid wallet address. Must be 32–44 base58 characters (no 0, O, I, l).',
+    walletSol: 'SOL balance',
+    walletTokens: 'Tokens',
+    walletRisky: 'Risky tokens',
+    walletTotalValue: 'Estimated total value',
+    walletChecking: 'Checking {a} of {b} tokens…',
+    walletEmpty: 'This wallet holds no tokens.',
+    walletRpcError: 'Could not load wallet data. Check your connection and try again.',
+    walletRate: 'Too many requests. Wait a moment, then try again.',
+    walletBlocked: 'The public RPC does not allow wallet scans from browsers, so the scan cannot run. This feature needs an RPC key.',
+    walletTooMany: 'Showing the {n} largest tokens — {m} other tokens were not checked.',
+    walletIncomplete: 'Incomplete data',
+    walletUnknownToken: 'Unknown token',
+    walletAmount: 'Amount',
+    walletValue: 'Value',
+    walletScore: 'Score',
+    shareBtn: 'Share',
+    shareDownloaded: 'Image saved',
+    shareFailed: 'Could not create the image. Try again.',
+    shareDisclaimer: 'Not investment advice'
   }
 };
 
@@ -545,6 +616,15 @@ function fmtCompact(n) {
   if (n >= 1e6) return (n / 1e6).toFixed(2) + 'M';
   if (n >= 1e3) return (n / 1e3).toFixed(2) + 'K';
   return fmtNum(Math.round(n));
+}
+
+/* Jumlah token di dompet: besar diringkas (9,35T), kecil tampil apa adanya
+ * (0,04 tidak boleh jadi "0" seperti fmtCompact). */
+function fmtAmount(n) {
+  n = Number(n);
+  if (!isFinite(n)) return '—';
+  if (n >= 1000) return fmtCompact(n);
+  return n.toLocaleString('en-US', { maximumFractionDigits: 4 });
 }
 
 function fmtPct(n, digits) {
@@ -1577,6 +1657,7 @@ function renderResult(r) {
       '</div>' +
       '<p class="mint-line">' + esc(r.mint) +
         ' <button type="button" id="copyLinkBtn">' + esc(t('copyLink')) + '</button>' +
+        ' <button type="button" id="shareCardBtn">' + esc(t('shareBtn')) + '</button>' +
       '</p>' +
       '<div class="token-links" id="tokenLinksWrap">' + tokenLinksHtml(r) + '</div>' +
 
@@ -1616,6 +1697,9 @@ function renderResult(r) {
     } else { fallbackCopy(url); done(); }
   });
 
+  var shareBtn = $('#shareCardBtn');
+  if (shareBtn) shareBtn.addEventListener('click', function () { shareReportCard(r, shareBtn); });
+
   var holdersToggle = $('#holdersToggle');
   if (holdersToggle) holdersToggle.addEventListener('click', function () {
     holdersExpanded = !holdersExpanded;
@@ -1649,6 +1733,262 @@ function updateMarketDependent(r) {
   /* Kalau pair sudah ada, chart baru bisa di-init sekarang; kalau tidak ada
    * pair, initChartSection berhenti dini seperti biasa. */
   initChartSection(r);
+}
+
+/* ---------------- Kartu Laporan (Fase 2 lanjutan) ---------------- */
+/* Gambar PNG 1080x1350 digambar tangan di canvas — tanpa library eksternal,
+ * tetap zero-dependency. Desain tetap gelap + aksen biru SolSafe, tidak
+ * tergantung tema terang/gelap pengguna. Fail-closed: level 'incomplete'
+ * -> kartu abu-abu "Data tidak lengkap", bukan hijau. */
+var SHARE_W = 1080;
+var SHARE_H = 1350;
+var SHARE_LEVEL_COLORS = { good: '#22c55e', warn: '#eab308', danger: '#ef4444', incomplete: '#94a3b8' };
+
+function shareRoundRect(x, rx, ry, w, h, r) {
+  x.beginPath();
+  x.moveTo(rx + r, ry);
+  x.arcTo(rx + w, ry, rx + w, ry + h, r);
+  x.arcTo(rx + w, ry + h, rx, ry + h, r);
+  x.arcTo(rx, ry + h, rx, ry, r);
+  x.arcTo(rx, ry, rx + w, ry, r);
+  x.closePath();
+}
+
+/* Potong teks dengan '…' supaya muat dalam lebar tertentu. */
+function shareFit(ctx, text, maxWidth) {
+  text = String(text);
+  if (ctx.measureText(text).width <= maxWidth) return text;
+  var lo = 0, hi = text.length;
+  while (lo < hi) {
+    var mid = Math.floor((lo + hi + 1) / 2);
+    if (ctx.measureText(text.slice(0, mid) + '…').width <= maxWidth) lo = mid;
+    else hi = mid - 1;
+  }
+  return text.slice(0, lo) + '…';
+}
+
+/* Bungkus teks ke beberapa baris (maks maxLines, baris terakhir dipotong). */
+function shareWrap(ctx, text, maxWidth, maxLines) {
+  var words = String(text).split(/\s+/);
+  var lines = [], line = '';
+  words.forEach(function (w) {
+    var test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width <= maxWidth) line = test;
+    else { if (line) lines.push(line); line = w; }
+  });
+  if (line) lines.push(line);
+  if (lines.length > maxLines) {
+    lines = lines.slice(0, maxLines);
+    lines[maxLines - 1] = shareFit(ctx, lines[maxLines - 1], maxWidth);
+  }
+  return lines;
+}
+
+function shareShield(x, cx, cy, s) {
+  x.save();
+  x.strokeStyle = '#ffffff';
+  x.lineWidth = 7;
+  x.lineJoin = 'round';
+  x.lineCap = 'round';
+  x.beginPath();
+  x.moveTo(cx, cy - s);
+  x.lineTo(cx + s * 0.82, cy - s * 0.62);
+  x.lineTo(cx + s * 0.82, cy + s * 0.18);
+  x.quadraticCurveTo(cx + s * 0.82, cy + s * 0.78, cx, cy + s * 1.05);
+  x.quadraticCurveTo(cx - s * 0.82, cy + s * 0.78, cx - s * 0.82, cy + s * 0.18);
+  x.lineTo(cx - s * 0.82, cy - s * 0.62);
+  x.closePath();
+  x.stroke();
+  x.beginPath();
+  x.moveTo(cx - s * 0.38, cy + s * 0.02);
+  x.lineTo(cx - s * 0.08, cy + s * 0.34);
+  x.lineTo(cx + s * 0.44, cy - s * 0.32);
+  x.stroke();
+  x.restore();
+}
+
+function drawReportCard(r) {
+  var c = document.createElement('canvas');
+  c.width = SHARE_W; c.height = SHARE_H;
+  var x = c.getContext('2d');
+  var W = SHARE_W, H = SHARE_H, pad = 72;
+  var incomplete = !r || r.level === 'incomplete';
+  var lvlColor = SHARE_LEVEL_COLORS[(r && r.level) || 'incomplete'] || SHARE_LEVEL_COLORS.incomplete;
+  var name = (r && r.name) ? r.name : (r && r.mint ? shortAddr(r.mint) : 'SolSafe');
+  var symbol = (r && r.symbol) ? r.symbol : '';
+
+  /* Latar: gradien biru gelap + aksen atas. */
+  var g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0b1226');
+  g.addColorStop(1, '#101a33');
+  x.fillStyle = g;
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = '#2e5bff';
+  x.fillRect(0, 0, W, 10);
+
+  /* Header: perisai + SolSafe + tanggal. */
+  shareShield(x, pad + 34, 118, 34);
+  x.fillStyle = '#f8fafc';
+  x.font = '800 64px system-ui, -apple-system, "Segoe UI", sans-serif';
+  x.textBaseline = 'middle';
+  x.fillText('SolSafe', pad + 88, 118);
+  var dateStr = new Date().toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', {
+    day: 'numeric', month: 'short', year: 'numeric'
+  });
+  x.fillStyle = '#94a3b8';
+  x.font = '400 30px system-ui, -apple-system, "Segoe UI", sans-serif';
+  x.textAlign = 'right';
+  x.fillText(dateStr, W - pad, 118);
+  x.textAlign = 'left';
+  x.fillStyle = '#24304d';
+  x.fillRect(pad, 188, W - pad * 2, 2);
+
+  /* Nama token + chip simbol. */
+  x.fillStyle = '#f8fafc';
+  x.font = '800 80px system-ui, -apple-system, "Segoe UI", sans-serif';
+  x.fillText(shareFit(x, name, W - pad * 2), pad, 300);
+  var subY = 368;
+  if (symbol) {
+    x.font = '700 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+    var chipW = x.measureText(symbol).width + 36;
+    x.fillStyle = '#2e5bff';
+    shareRoundRect(x, pad, subY - 24, chipW, 48, 24);
+    x.fill();
+    x.fillStyle = '#ffffff';
+    x.fillText(symbol, pad + 18, subY);
+    x.fillStyle = '#94a3b8';
+    x.font = '400 30px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(shortAddr(r.mint), pad + chipW + 20, subY);
+  } else if (r && r.mint) {
+    x.fillStyle = '#94a3b8';
+    x.font = '400 30px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(shortAddr(r.mint), pad, subY);
+  }
+
+  if (incomplete) {
+    /* Fail-closed: panel abu-abu, tanpa skor. */
+    x.fillStyle = '#1a2440';
+    shareRoundRect(x, pad, 450, W - pad * 2, 260, 20);
+    x.fill();
+    x.fillStyle = '#cbd5e1';
+    x.font = '800 54px system-ui, -apple-system, "Segoe UI", sans-serif';
+    shareWrap(x, t('incompleteTitle'), W - pad * 2 - 64, 2).forEach(function (ln, i) {
+      x.fillText(ln, pad + 32, 540 + i * 66);
+    });
+    x.fillStyle = '#94a3b8';
+    x.font = '400 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(shareFit(x, t('incompleteBody'), W - pad * 2 - 64), pad + 32, 640);
+  } else {
+    /* Skor besar + level + bar. */
+    var norm = Math.max(0, Math.min(100, Math.round(r.scoreNormalised)));
+    x.fillStyle = '#94a3b8';
+    x.font = '600 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(t('scoreLabel'), pad, 480);
+    x.fillStyle = lvlColor;
+    x.font = '800 210px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(String(norm), pad, 615);
+    var numW = x.measureText(String(norm)).width;
+    x.font = '800 62px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(levelLabel(r.level), pad + numW + 28, 615);
+    x.fillStyle = '#24304d';
+    shareRoundRect(x, pad, 720, W - pad * 2, 18, 9);
+    x.fill();
+    x.fillStyle = lvlColor;
+    shareRoundRect(x, pad, 720, Math.max(18, (W - pad * 2) * norm / 100), 18, 9);
+    x.fill();
+
+    /* 2-3 risiko utama. */
+    x.fillStyle = '#f8fafc';
+    x.font = '800 40px system-ui, -apple-system, "Segoe UI", sans-serif';
+    x.fillText(t('risksTitle'), pad, 800);
+    var risks = (r.risks || []).slice(0, 3);
+    if (risks.length === 0) {
+      x.fillStyle = '#94a3b8';
+      x.font = '400 34px system-ui, -apple-system, "Segoe UI", sans-serif';
+      x.fillText(shareFit(x, t('noRisks'), W - pad * 2), pad, 862);
+    } else {
+      risks.forEach(function (risk, i) {
+        var y = 862 + i * 58;
+        var dotColor = (risk && risk.level === 'danger') ? '#ef4444' : '#eab308';
+        x.fillStyle = dotColor;
+        x.beginPath(); x.arc(pad + 10, y - 12, 10, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#f8fafc';
+        x.font = '400 36px system-ui, -apple-system, "Segoe UI", sans-serif';
+        var label = risk.name || '';
+        var scorePart = (risk && typeof risk.score === 'number') ? '  +' + risk.score : '';
+        x.fillText(shareFit(x, label + scorePart, W - pad * 2 - 30), pad + 34, y);
+      });
+    }
+
+    /* Data pasar: harga, market cap, liquidity terkunci. */
+    var m = r.market || {};
+    var cols = [
+      { label: t('tokensPrice'), value: (m.priceUsd != null) ? '$' + fmtPrice(m.priceUsd) : '—' },
+      { label: t('marketCap'), value: (typeof m.marketCap === 'number') ? '$' + fmtCompact(m.marketCap) : '—' },
+      { label: t('lockedPct'), value: (r.liquidity && typeof r.liquidity.lpLockedPct === 'number') ? fmtPct(r.liquidity.lpLockedPct, 1) + '%' : '—' }
+    ];
+    cols.forEach(function (col, i) {
+      var cx = pad + i * 320;
+      x.fillStyle = '#94a3b8';
+      x.font = '600 28px system-ui, -apple-system, "Segoe UI", sans-serif';
+      x.fillText(col.label, cx, 1050);
+      x.fillStyle = '#f8fafc';
+      x.font = '800 44px system-ui, -apple-system, "Segoe UI", sans-serif';
+      x.fillText(shareFit(x, col.value, 300), cx, 1105);
+    });
+  }
+
+  /* Footer: situs + disclaimer. */
+  x.fillStyle = '#24304d';
+  x.fillRect(pad, 1180, W - pad * 2, 2);
+  x.fillStyle = '#94a3b8';
+  x.font = '400 32px system-ui, -apple-system, "Segoe UI", sans-serif';
+  x.fillText('minaverse.github.io/solsafe', pad, 1240);
+  x.textAlign = 'right';
+  x.fillText(t('shareDisclaimer'), W - pad, 1240);
+  x.textAlign = 'left';
+  return c;
+}
+
+/* Unduh PNG; bila perangkat mendukung Web Share dengan file, bagikan
+ * langsung (fallback ke unduh). Batal share -> tidak mengunduh otomatis. */
+function shareReportCard(r, btn) {
+  var done = function () {
+    if (!btn) return;
+    btn.textContent = t('shareDownloaded');
+    setTimeout(function () { btn.textContent = t('shareBtn'); }, 2000);
+  };
+  var fail = function () {
+    if (!btn) return;
+    btn.textContent = t('shareFailed');
+    setTimeout(function () { btn.textContent = t('shareBtn'); }, 2500);
+  };
+  var canvas;
+  try { canvas = drawReportCard(r); } catch (e) { fail(); return; }
+  var symbol = (r && r.symbol ? String(r.symbol) : 'token').replace(/[^A-Za-z0-9]+/g, '').toUpperCase() || 'TOKEN';
+  var d = new Date();
+  var stamp = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  var filename = 'solsafereport-' + symbol + '-' + stamp + '.png';
+  if (!canvas.toBlob) { fail(); return; }
+  canvas.toBlob(function (blob) {
+    if (!blob) { fail(); return; }
+    var file = null;
+    try { file = new File([blob], filename, { type: 'image/png' }); } catch (e) { /* File tidak didukung */ }
+    if (file && navigator.canShare && navigator.share) {
+      try {
+        if (navigator.canShare({ files: [file] })) {
+          navigator.share({ files: [file], title: 'SolSafe', text: (r && r.name ? r.name : 'SolSafe') }).then(done, function () { /* batal: jangan unduh otomatis */ });
+          return;
+        }
+      } catch (e) { /* lanjut ke unduh */ }
+    }
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = filename;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    done();
+  }, 'image/png');
 }
 
 function fallbackCopy(text) {
@@ -2112,6 +2452,291 @@ function renderHistory() {
   });
 }
 
+/* ---------------- Scan Dompet (Fase 2 lanjutan) ---------------- */
+/* Tempel alamat wallet -> daftar token via Solana JSON-RPC publik
+ * (getTokenAccountsByOwner, dua program token: SPL Token + Token-2022,
+ * tanpa key), lalu tiap mint dicek skor RugCheck (summary saja — cukup
+ * untuk skor/level) + harga/nilai via DexScreener (opsional, seperti
+ * alur cek biasa). Konkurensi dibatasi 3 supaya tidak kena 429;
+ * progress jujur; maksimal 100 token (saldo terbesar dulu).
+ * Fail-closed per token: RugCheck gagal -> baris "data tidak lengkap",
+ * bukan hijau. RPC gagal -> kartu error + tombol coba lagi.
+ * Wallet kosong -> empty state yang jujur. */
+var wallet = {
+  address: '', items: [], total: 0, truncated: 0, sol: null,
+  scanning: false, loaded: false, sorted: false, done: 0, seq: 0
+};
+
+function rpcCall(method, params) {
+  var controller = new AbortController();
+  var timer = setTimeout(function () { controller.abort(); }, FETCH_TIMEOUT_MS);
+  return fetch(RPC_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: method, params: params }),
+    signal: controller.signal
+  }).then(function (res) {
+    clearTimeout(timer);
+    if (res.status === 429) { var e = new Error('rate'); e.code = 'rate'; throw e; }
+    /* 403 dari RPC publik = endpoint menolak permintaan ini (mis. metode
+     * terindeks butuh token, atau Origin browser ditolak) — bukan gangguan
+     * sesaat, jadi dibedakan dari 'network' supaya pesannya jujur dan
+     * tidak menyuruh coba lagi tanpa guna. */
+    if (res.status === 403) { var eB = new Error('blocked'); eB.code = 'blocked'; throw eB; }
+    if (!res.ok) { var e2 = new Error('network'); e2.code = 'network'; throw e2; }
+    return res.json();
+  }).then(function (data) {
+    if (!data || data.error) {
+      var msg = (data && data.error && data.error.message) ? String(data.error.message) : '';
+      var e3 = new Error('rpc');
+      e3.code = /request blocked|access forbidden/i.test(msg) ? 'blocked'
+        : /rate|too many/i.test(msg) ? 'rate' : 'network';
+      throw e3;
+    }
+    return data.result;
+  }).catch(function (err) {
+    clearTimeout(timer);
+    if (err && err.code) throw err;
+    var e4 = new Error('network'); e4.code = 'network'; throw e4;
+  });
+}
+
+/* Ambil akun token (jsonParsed) dari satu respons RPC; saldo nol dibuang. */
+function parseTokenAccounts(value) {
+  var out = [];
+  (Array.isArray(value) ? value : []).forEach(function (acc) {
+    try {
+      var info = acc.account.data.parsed.info;
+      var amt = info.tokenAmount;
+      var n = (amt && typeof amt.uiAmount === 'number') ? amt.uiAmount : parseFloat(amt.uiAmountString);
+      if (!isFinite(n) || n <= 0) return;
+      if (typeof info.mint !== 'string' || !info.mint) return;
+      out.push({ mint: info.mint, amount: n });
+    } catch (e) { /* abaikan akun yang tidak bisa dibaca */ }
+  });
+  return out;
+}
+
+/* Daftar token wallet (dua program) + saldo SOL. Token diurutkan dari
+ * saldo terbesar; hanya WALLET_MAX_TOKENS pertama yang dicek. */
+function fetchWalletTokens(address) {
+  return Promise.all([
+    rpcCall('getTokenAccountsByOwner', [address, { programId: TOKEN_PROGRAM_ID }, { encoding: 'jsonParsed' }]),
+    rpcCall('getTokenAccountsByOwner', [address, { programId: TOKEN_2022_PROGRAM_ID }, { encoding: 'jsonParsed' }]),
+    rpcCall('getBalance', [address])
+  ]).then(function (parts) {
+    var byMint = {};
+    parseTokenAccounts(parts[0] && parts[0].value)
+      .concat(parseTokenAccounts(parts[1] && parts[1].value))
+      .forEach(function (tk) {
+        if (!byMint[tk.mint]) byMint[tk.mint] = { mint: tk.mint, amount: 0 };
+        byMint[tk.mint].amount += tk.amount;
+      });
+    var list = Object.keys(byMint).map(function (m) { return byMint[m]; });
+    list.sort(function (a, b) { return b.amount - a.amount; });
+    var lamports = (parts[2] && typeof parts[2].value === 'number') ? parts[2].value : null;
+    return {
+      tokens: list.slice(0, WALLET_MAX_TOKENS),
+      truncated: Math.max(0, list.length - WALLET_MAX_TOKENS),
+      sol: lamports == null ? null : lamports / 1e9
+    };
+  });
+}
+
+/* Skor RugCheck (summary saja) untuk satu token. Tidak pernah melempar:
+ * gagal -> null, barisnya jadi "data tidak lengkap". */
+function fetchWalletSummary(mint) {
+  return fetchWithTimeout(API_BASE + '/' + mint + '/report/summary', FETCH_TIMEOUT_MS)
+    .then(function (res) {
+      if (!res.ok) return null;
+      return res.json();
+    })
+    .then(function (s) {
+      if (!s || typeof s.score !== 'number' || typeof s.score_normalised !== 'number') return null;
+      return { score: s.score, scoreNormalised: s.score_normalised, level: levelFromScore(s.score) };
+    })
+    .catch(function () { return null; });
+}
+
+/* Satu token: skor RugCheck + simbol/harga DexScreener (opsional). */
+function checkOneWalletToken(it) {
+  return Promise.all([fetchWalletSummary(it.mint), fetchDex(it.mint)]).then(function (parts) {
+    var sum = parts[0], dex = parts[1];
+    it.symbol = (dex && dex.baseSymbol) ? dex.baseSymbol : '';
+    it.priceUsd = (dex && dex.priceUsd != null) ? parseFloat(dex.priceUsd) : null;
+    if (!isFinite(it.priceUsd)) it.priceUsd = null;
+    it.value = it.priceUsd != null ? it.amount * it.priceUsd : null;
+    if (sum) {
+      it.score = sum.score; it.scoreNormalised = sum.scoreNormalised; it.level = sum.level;
+    } else {
+      it.score = null; it.scoreNormalised = null; it.level = 'incomplete';
+    }
+    it.status = 'done';
+    return it;
+  });
+}
+
+/* Antrean pekerja: maksimal WALLET_CONCURRENCY cek berjalan sekaligus. */
+function runWalletPool(items, onOne) {
+  var idx = 0;
+  function worker() {
+    function step() {
+      if (idx >= items.length) return Promise.resolve();
+      var it = items[idx++];
+      return checkOneWalletToken(it).then(function () { onOne(it); return step(); });
+    }
+    return step();
+  }
+  var workers = [];
+  for (var k = 0; k < WALLET_CONCURRENCY; k++) workers.push(worker());
+  return Promise.all(workers);
+}
+
+/* Urutan daftar: skor tertinggi (paling berisiko) dulu; tanpa skor terakhir. */
+function walletSort(a, b) {
+  var sa = a.score == null ? -1 : a.score;
+  var sb = b.score == null ? -1 : b.score;
+  if (sb !== sa) return sb - sa;
+  return b.amount - a.amount;
+}
+
+function walletRowHtml(it) {
+  var name = it.symbol ? it.symbol : shortAddr(it.mint);
+  var scoreHtml;
+  if (it.status !== 'done') {
+    scoreHtml = '<span class="wallet-pending"><span class="spinner spinner-sm" aria-hidden="true"></span></span>';
+  } else if (it.level === 'incomplete') {
+    scoreHtml = '<span class="level-chip level-incomplete">' + esc(t('walletIncomplete')) + '</span>';
+  } else {
+    scoreHtml = '<span class="wallet-score">' + esc(String(Math.round(it.scoreNormalised))) + '</span>' +
+      '<span class="level-chip level-' + esc(it.level) + '">' + esc(levelLabel(it.level)) + '</span>';
+  }
+  return '<li><button class="wallet-row" type="button" data-mint="' + esc(it.mint) + '">' +
+    '<span class="wallet-id"><span class="wallet-name">' + esc(name) + '</span>' +
+    (it.symbol ? '<span class="wallet-mint">' + esc(shortAddr(it.mint)) + '</span>' : '') +
+    '</span>' +
+    '<span class="wallet-amount"><span class="wallet-amount-label">' + esc(t('walletAmount')) + '</span>' + esc(fmtAmount(it.amount)) + '</span>' +
+    '<span class="wallet-value"><span class="wallet-amount-label">' + esc(t('walletValue')) + '</span>' + esc(it.value != null ? '$' + fmtCompact(it.value) : '—') + '</span>' +
+    '<span class="wallet-score-wrap">' + scoreHtml + '</span>' +
+  '</button></li>';
+}
+
+function renderWallet() {
+  var area = $('#walletArea');
+  if (!area) return;
+  var html = '';
+  if (wallet.loaded) {
+    var risky = wallet.items.filter(function (it) {
+      return it.status === 'done' && (it.level === 'warn' || it.level === 'danger');
+    }).length;
+    var total = wallet.items.reduce(function (s, it) { return s + (it.value || 0); }, 0);
+    html += '<div class="card"><div class="stat-grid">' +
+      statBox(t('walletSol'), wallet.sol == null ? '—' : fmtAmount(wallet.sol) + ' SOL') +
+      statBox(t('walletTokens'), String(wallet.total)) +
+      statBox(t('walletRisky'), String(risky)) +
+      statBox(t('walletTotalValue'), total > 0 ? '$' + fmtCompact(total) : '—') +
+    '</div>';
+    if (wallet.scanning) {
+      html += '<p class="stamp">' + esc(t('walletChecking')
+        .replace('{a}', String(wallet.done)).replace('{b}', String(wallet.items.length))) + '</p>';
+    }
+    if (wallet.truncated > 0) {
+      html += '<p class="note-warn">' + esc(t('walletTooMany')
+        .replace('{n}', String(WALLET_MAX_TOKENS)).replace('{m}', String(wallet.truncated))) + '</p>';
+    }
+    html += '</div>';
+  }
+  if (wallet.items.length > 0) {
+    var rows = wallet.items.slice();
+    if (wallet.sorted) rows.sort(walletSort);
+    html += '<div class="card"><ul class="wallet-list">' + rows.map(walletRowHtml).join('') + '</ul></div>';
+  } else if (wallet.loaded && !wallet.scanning) {
+    html += '<div class="card"><p class="empty-state">' + esc(t('walletEmpty')) + '</p></div>';
+  }
+  area.innerHTML = html;
+  area.querySelectorAll('.wallet-row').forEach(function (btn) {
+    btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
+  });
+}
+
+function setWalletScanningUI(scanning) {
+  var btn = $('#walletScanBtn');
+  if (!btn) return;
+  btn.disabled = scanning;
+  btn.textContent = scanning ? t('walletScanning') : t('walletScanBtn');
+}
+
+function runWalletScan(address) {
+  address = (address || '').trim();
+  var input = $('#walletInput');
+  var errEl = $('#walletError');
+  input.classList.remove('input-invalid');
+  errEl.hidden = true;
+  if (!isValidMint(address)) {
+    input.classList.add('input-invalid');
+    errEl.textContent = t('walletInvalid');
+    errEl.hidden = false;
+    input.focus();
+    return;
+  }
+  var seq = ++wallet.seq;
+  wallet.address = address;
+  wallet.items = [];
+  wallet.total = 0;
+  wallet.truncated = 0;
+  wallet.sol = null;
+  wallet.scanning = true;
+  wallet.loaded = false;
+  wallet.sorted = false;
+  wallet.done = 0;
+  setWalletScanningUI(true);
+  var area = $('#walletArea');
+  area.innerHTML = '<div class="card"><div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' +
+    esc(t('walletScanning')) + '</span></div></div>';
+  fetchWalletTokens(address).then(function (res) {
+    if (seq !== wallet.seq) return; /* scan yang lebih baru sudah jalan */
+    wallet.total = res.tokens.length + res.truncated;
+    wallet.truncated = res.truncated;
+    wallet.sol = res.sol;
+    wallet.items = res.tokens.map(function (tk) {
+      return {
+        mint: tk.mint, amount: tk.amount, status: 'pending',
+        score: null, scoreNormalised: null, level: null,
+        symbol: '', priceUsd: null, value: null
+      };
+    });
+    wallet.loaded = true;
+    if (wallet.items.length === 0) {
+      wallet.scanning = false;
+      setWalletScanningUI(false);
+      renderWallet();
+      return;
+    }
+    renderWallet();
+    return runWalletPool(wallet.items, function () {
+      if (seq !== wallet.seq) return;
+      wallet.done++;
+      renderWallet();
+    }).then(function () {
+      if (seq !== wallet.seq) return;
+      wallet.scanning = false;
+      wallet.sorted = true;
+      setWalletScanningUI(false);
+      renderWallet();
+    });
+  }).catch(function (err) {
+    if (seq !== wallet.seq) return;
+    wallet.scanning = false;
+    setWalletScanningUI(false);
+    var blocked = err && err.code === 'blocked';
+    area.innerHTML = '<div class="card incomplete-card"><p>' +
+      esc(t(blocked ? 'walletBlocked' : err && err.code === 'rate' ? 'walletRate' : 'walletRpcError')) + '</p>' +
+      (blocked ? '' : '<button class="btn-ghost" type="button" id="walletRetryBtn">' + esc(t('retry')) + '</button>') + '</div>';
+    var btn = $('#walletRetryBtn');
+    if (btn) btn.addEventListener('click', function () { runWalletScan(address); });
+  });
+}
+
 /* ---------------- Setting ---------------- */
 function renderSettings() {
   var langSeg = $('#langSeg');
@@ -2405,6 +3030,12 @@ document.addEventListener('DOMContentLoaded', function () {
   $('#checkBtn').addEventListener('click', function () { runCheck($('#mintInput').value); });
   $('#mintInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') runCheck(e.target.value);
+  });
+
+  /* Scan Dompet */
+  $('#walletScanBtn').addEventListener('click', function () { runWalletScan($('#walletInput').value); });
+  $('#walletInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') runWalletScan(e.target.value);
   });
 
   $('#clearHistoryBtn').addEventListener('click', function () {

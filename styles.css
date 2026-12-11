@@ -637,6 +637,33 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .token-stat-value { margin-top: 2px; font-size: 14px; font-weight: 700; overflow-wrap: break-word; }
 .token-check-btn { margin-top: 12px; width: 100%; height: 42px; }
 
+/* ---------- Scan Dompet (Fase 2 lanjutan) ---------- */
+.wallet-list { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.wallet-row {
+  display: flex; align-items: center; gap: 14px; width: 100%;
+  padding: 14px 16px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: transparent; color: var(--text);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.wallet-row:hover { border-color: var(--accent); }
+.wallet-id { flex: 1; min-width: 0; }
+.wallet-name { display: block; font-weight: 700; font-size: 16px; overflow-wrap: break-word; }
+.wallet-mint { color: var(--muted); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; }
+.wallet-amount, .wallet-value {
+  display: flex; flex-direction: column; align-items: flex-end; flex: 0 0 auto;
+  font-weight: 700; font-size: 14px; white-space: nowrap;
+}
+.wallet-amount-label { color: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .4px; }
+.wallet-score-wrap { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+.wallet-score { font-size: 20px; font-weight: 800; }
+.wallet-pending { display: inline-flex; }
+@media (max-width: 640px) {
+  .wallet-row { flex-wrap: wrap; }
+  .wallet-id { flex: 1 1 100%; }
+  .wallet-amount, .wallet-value { align-items: flex-start; }
+}
+
 .setting-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 16px 0;

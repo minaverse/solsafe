@@ -59,6 +59,8 @@ Klik untuk melihat tangkapan layar:
 - **Sidebar** — di desktop sidebar bisa diperkecil menjadi ikon saja (preferensi tersimpan); di mobile sidebar terbuka sebagai drawer dari tombol hamburger.
 - **Dwibahasa** — Indonesia dan Inggris, dengan toggle (default: Indonesia).
 - **Riwayat** — 10 pengecekan terakhir, tersimpan lokal di browser.
+- **Scan Dompet** — tempel alamat wallet Solana untuk memeriksa semua token di dalamnya sekaligus: saldo SOL, jumlah token, jumlah token berisiko, dan estimasi total nilai; daftar diurutkan dari skor tertinggi (paling berisiko), ketuk baris mana pun untuk memeriksa token itu. Maksimal 100 token per scan (100 terbesar berdasarkan saldo). Daftar token diambil dari Solana JSON-RPC publik; tiap token dicek skornya lewat RugCheck dan harganya lewat DexScreener.
+- **Kartu Laporan** — di halaman hasil, tombol "Bagikan" menghasilkan gambar PNG kartu laporan 1080×1350 (nama + simbol token, skor besar + level, risiko utama, harga + market cap + liquidity terkunci, tanggal cek) untuk dibagikan ke X/Telegram. Bila data tidak lengkap, kartu menampilkan "Data tidak lengkap — cek manual", bukan verdict hijau.
 
 ## Cara memakai
 
@@ -73,8 +75,9 @@ Klik untuk melihat tangkapan layar:
 | [RugCheck API](https://api.rugcheck.xyz) | Skor risiko, risiko, otoritas, holder, liquidity terkunci | Tidak |
 | [DexScreener API](https://api.dexscreener.com) | Harga, market cap, FDV, volume, pair, harga live | Tidak |
 | [GeckoTerminal API](https://api.geckoterminal.com) | Candle grafik harga (OHLCV), token trending | Tidak |
+| [Helius RPC](https://mainnet.helius-rpc.com) | Daftar token & saldo SOL untuk Scan Dompet (JSON-RPC Solana) | Ya (gratis; key terlihat di kode) |
 
-Semua data diambil langsung dari browser. Tidak ada backend, akun, koneksi wallet, atau API key.
+Semua data diambil langsung dari browser. Tidak ada backend, akun, atau koneksi wallet. Scan Dompet memakai API key Helius gratis yang terlihat di kode (bukan private key — hanya untuk membaca data publik).
 
 ## Keamanan
 
