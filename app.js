@@ -259,6 +259,12 @@ var I18N = {
     howStep2Body: 'Skor risiko, otoritas, holder, dan liquidity dicek dari data publik.',
     howStep3Title: 'Baca laporan, putuskan sendiri',
     howStep3Body: 'Trending bukan berarti aman — selalu lakukan riset sendiri.',
+    walletHowStep1Title: 'Tempel alamat wallet',
+    walletHowStep1Body: 'Tempel alamat wallet Solana di kolom di atas.',
+    walletHowStep2Title: 'SolSafe memeriksa semua token',
+    walletHowStep2Body: 'Skor keamanan tiap token di dompet, diurutkan dari yang paling berisiko, plus donat pembagian nilai.',
+    walletHowStep3Title: 'Baca laporannya, putuskan sendiri',
+    walletHowStep3Body: 'Donat dan detail token membantumu menilai; tetap riset sendiri sebelum memutuskan.',
     aboutShortBody: 'SolSafe adalah alat gratis untuk memeriksa keamanan token Solana sebelum membeli, memakai data publik RugCheck, DexScreener, dan GeckoTerminal. Ini bukan saran keuangan — selalu lakukan riset sendiri.',
     socialGithub: 'GitHub Karina (minaverse)',
     socialX: 'X Karina (@shillerchain)',
@@ -487,6 +493,12 @@ var I18N = {
     howStep2Body: 'The risk score, authorities, holders, and liquidity are checked from public data.',
     howStep3Title: 'Read the report, decide for yourself',
     howStep3Body: 'Trending doesn’t mean safe — always do your own research.',
+    walletHowStep1Title: 'Paste the wallet address',
+    walletHowStep1Body: 'Paste a Solana wallet address in the box above.',
+    walletHowStep2Title: 'SolSafe scans every token',
+    walletHowStep2Body: 'The safety score of every token in the wallet, riskiest first, plus a value-share donut.',
+    walletHowStep3Title: 'Read the report, decide for yourself',
+    walletHowStep3Body: 'The donut and token details help you judge; always do your own research before deciding.',
     aboutShortBody: 'SolSafe is a free tool to check a Solana token’s safety before you buy, using public RugCheck, DexScreener, and GeckoTerminal data. This is not financial advice — always do your own research.',
     socialGithub: 'Karina’s GitHub (minaverse)',
     socialX: 'Karina’s X (@shillerchain)',
@@ -1254,9 +1266,9 @@ var ICON_DEX = '<img class="token-link-logo" data-logo="dexscreener" src="' + LO
 /* Ikon tombol aksi di baris mint (Fase 2 revisi): salin tautan, bagikan
  * kartu, dan centang untuk umpan balik berhasil. Gaya Feather (stroke),
  * konsisten dengan ikon SVG navigasi. */
-var ICON_COPY = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
-var ICON_SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
-var ICON_CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
+var ICON_COPY = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+var ICON_SHARE = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+var ICON_CHECK = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 /* Logo Partner (Home) + sosial (About singkat):
  * - Solana: SVG resmi Simple Icons (cdn.simpleicons.org/solana), warna
  *   brand #14F195 — terlihat di tema terang & gelap.

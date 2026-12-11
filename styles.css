@@ -277,11 +277,11 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 .mint-line button:hover { color: var(--accent); border-color: var(--accent); }
 
-/* Tombol ikon di baris mint (salin tautan + bagikan kartu): lingkaran 36px
+/* Tombol ikon di baris mint (salin tautan + bagikan kartu): lingkaran 32px
  * seperti .token-link, karena label teks diganti ikon saja. */
 .mint-line .icon-btn {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 36px; height: 36px; padding: 0;
+  width: 32px; height: 32px; padding: 0;
   border: 1px solid var(--border); border-radius: 999px;
   background: var(--card); color: var(--text);
   font: inherit; cursor: pointer; vertical-align: middle;
