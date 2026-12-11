@@ -93,6 +93,7 @@ var RPC_URL = 'https://mainnet.helius-rpc.com/?api-key=4d3334a8-4595-43d0-9d06-6
 var TOKEN_PROGRAM_ID = 'TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA';
 var TOKEN_2022_PROGRAM_ID = 'TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb';
 var WALLET_MAX_TOKENS = 100; /* token terbanyak yang dicek per scan (saldo terbesar dulu) */
+var WALLET_LIST_PAGE = 10; /* baris token yang tampil sebelum "Lihat selengkapnya" */
 var WALLET_CONCURRENCY = 3; /* cek RugCheck + DexScreener paralel per token */
 var BASE58_RE = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/;
 
@@ -322,6 +323,11 @@ var I18N = {
     walletAmount: 'Jumlah',
     walletValue: 'Nilai',
     walletScore: 'Skor',
+    walletDonutTitle: 'Pembagian nilai dompet',
+    walletDonutCenter: 'Estimasi total',
+    walletDonutOthers: 'Lainnya',
+    walletNoPrice: 'Token tanpa harga ({n}) tidak masuk grafik',
+    walletNoPriced: 'Tidak ada token dengan harga, jadi grafik nilai tidak tersedia.',
     shareBtn: 'Bagikan',
     shareDownloaded: 'Gambar tersimpan',
     shareFailed: 'Gagal membuat gambar. Coba lagi.',
@@ -545,6 +551,11 @@ var I18N = {
     walletAmount: 'Amount',
     walletValue: 'Value',
     walletScore: 'Score',
+    walletDonutTitle: 'Wallet value breakdown',
+    walletDonutCenter: 'Estimated total',
+    walletDonutOthers: 'Others',
+    walletNoPrice: 'Tokens without a price ({n}) are not in the chart',
+    walletNoPriced: 'No token has a price, so the value chart is not available.',
     shareBtn: 'Share',
     shareDownloaded: 'Image saved',
     shareFailed: 'Could not create the image. Try again.',
@@ -556,6 +567,7 @@ var lang = 'id';
 var lastResult = null; /* { mint, name, symbol, score, scoreNormalised, level, risks, mintAuthority, freezeAuthority, holders, liquidity, market } */
 var lastMint = '';
 var holdersExpanded = false; /* status tombol "Lihat selengkapnya" di bagian holder */
+var walletExpanded = false; /* status tombol "Lihat selengkapnya" di daftar dompet */
 
 /* Palet donat holder: selaras dengan aksen biru royal #2E5BFF, terbaca di
  * light & dark mode. Irisan 6–10 abu-abu kebiruan, sisa suplai abu terang. */
@@ -1073,6 +1085,38 @@ function holderListHtml(r) {
   }).join('') + '</ul>';
 }
 
+/* SVG donat generik (tanpa library): irisan { color, label, pct } dengan
+ * total <= 100%. Dipakai donat holder dan donat nilai dompet supaya bentuk,
+ * ukuran, dan warna konsisten di light & dark mode. */
+function donutSvg(slices, centerMain, centerLabel, ariaLabel) {
+  var C = 2 * Math.PI * 80;
+  var offset = 0;
+  var circles = slices.map(function (s) {
+    var len = (s.pct / 100) * C;
+    var gap = len > 1 ? Math.min(1.5, len * 0.2) : 0;
+    var dash = Math.max(0, len - gap);
+    var str = '<circle cx="100" cy="100" r="80" fill="none" stroke-width="30" ' +
+      'transform="rotate(-90 100 100)" style="stroke:' + s.color + '" ' +
+      'stroke-dasharray="' + dash.toFixed(2) + ' ' + (C - dash).toFixed(2) + '" ' +
+      'stroke-dashoffset="' + (-offset).toFixed(2) + '">' +
+      '<title>' + esc(s.label) + ' · ' + fmtPct(s.pct, 2) + '%</title></circle>';
+    offset += len;
+    return str;
+  }).join('');
+  return '<svg class="donut-svg" viewBox="0 0 200 200" role="img" aria-label="' +
+    esc(ariaLabel) + '">' + circles +
+    '<text x="100" y="97" class="donut-center-pct">' + esc(centerMain) + '</text>' +
+    '<text x="100" y="118" class="donut-center-label">' + esc(centerLabel) + '</text></svg>';
+}
+
+function donutLegendHtml(slices) {
+  return '<ul class="donut-legend">' + slices.map(function (s) {
+    return '<li><span class="legend-dot" style="background:' + s.color + '"></span>' +
+      '<span class="legend-name">' + esc(s.label) + '</span>' +
+      '<span class="legend-pct">' + fmtPct(s.pct, 2) + '%</span></li>';
+  }).join('') + '</ul>';
+}
+
 /* Grafik donat SVG (tanpa library): 5 holder teratas, gabungan holder 6–10,
  * dan sisa suplai. Label tengah: "Top 10 menguasai X%". */
 function donutChart(r) {
@@ -1095,32 +1139,10 @@ function donutChart(r) {
     slices.push({ color: DONUT_REST_COLOR, label: t('holdersRest'), pct: rest });
   }
 
-  var C = 2 * Math.PI * 80;
-  var offset = 0;
-  var circles = slices.map(function (s) {
-    var len = (s.pct / 100) * C;
-    var gap = len > 1 ? Math.min(1.5, len * 0.2) : 0;
-    var dash = Math.max(0, len - gap);
-    var str = '<circle cx="100" cy="100" r="80" fill="none" stroke-width="30" ' +
-      'transform="rotate(-90 100 100)" style="stroke:' + s.color + '" ' +
-      'stroke-dasharray="' + dash.toFixed(2) + ' ' + (C - dash).toFixed(2) + '" ' +
-      'stroke-dashoffset="' + (-offset).toFixed(2) + '">' +
-      '<title>' + esc(s.label) + ' · ' + fmtPct(s.pct, 2) + '%</title></circle>';
-    offset += len;
-    return str;
-  }).join('');
-
   var centerPct = fmtPct(Math.min(100, r.holders.top10Sum), 2) + '%';
-  var svg = '<svg class="donut-svg" viewBox="0 0 200 200" role="img" aria-label="' +
-    esc(t('holdersTop10Center') + ' ' + centerPct) + '">' + circles +
-    '<text x="100" y="97" class="donut-center-pct">' + esc(centerPct) + '</text>' +
-    '<text x="100" y="118" class="donut-center-label">' + esc(t('holdersTop10Center')) + '</text></svg>';
-  var legend = '<ul class="donut-legend">' + slices.map(function (s) {
-    return '<li><span class="legend-dot" style="background:' + s.color + '"></span>' +
-      '<span class="legend-name">' + esc(s.label) + '</span>' +
-      '<span class="legend-pct">' + fmtPct(s.pct, 2) + '%</span></li>';
-  }).join('') + '</ul>';
-  return '<div class="donut-wrap">' + svg + legend + '</div>';
+  return '<div class="donut-wrap">' +
+    donutSvg(slices, centerPct, t('holdersTop10Center'), t('holdersTop10Center') + ' ' + centerPct) +
+    donutLegendHtml(slices) + '</div>';
 }
 
 function holdersSection(r) {
@@ -1228,6 +1250,13 @@ var LOGO_DEXSCREENER = 'assets/dexscreener-logo.png';
 var ICON_SOLSCAN = '<img class="token-link-logo" data-logo="solscan" src="' + LOGO_SOLSCAN + '" alt="" width="20" height="20">';
 var ICON_X = '<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>';
 var ICON_DEX = '<img class="token-link-logo" data-logo="dexscreener" src="' + LOGO_DEXSCREENER + '" alt="" width="20" height="20">';
+
+/* Ikon tombol aksi di baris mint (Fase 2 revisi): salin tautan, bagikan
+ * kartu, dan centang untuk umpan balik berhasil. Gaya Feather (stroke),
+ * konsisten dengan ikon SVG navigasi. */
+var ICON_COPY = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+var ICON_SHARE = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>';
+var ICON_CHECK = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>';
 /* Logo Partner (Home) + sosial (About singkat):
  * - Solana: SVG resmi Simple Icons (cdn.simpleicons.org/solana), warna
  *   brand #14F195 — terlihat di tema terang & gelap.
@@ -1656,8 +1685,8 @@ function renderResult(r) {
         '<span class="level-chip ' + levelCls + '">' + esc(levelLabel(r.level)) + '</span>' +
       '</div>' +
       '<p class="mint-line">' + esc(r.mint) +
-        ' <button type="button" id="copyLinkBtn">' + esc(t('copyLink')) + '</button>' +
-        ' <button type="button" id="shareCardBtn">' + esc(t('shareBtn')) + '</button>' +
+        ' <button type="button" id="copyLinkBtn" class="icon-btn" title="' + esc(t('copyLink')) + '" aria-label="' + esc(t('copyLink')) + '">' + ICON_COPY + '</button>' +
+        ' <button type="button" id="shareCardBtn" class="icon-btn" title="' + esc(t('shareBtn')) + '" aria-label="' + esc(t('shareBtn')) + '">' + ICON_SHARE + '</button>' +
       '</p>' +
       '<div class="token-links" id="tokenLinksWrap">' + tokenLinksHtml(r) + '</div>' +
 
@@ -1691,7 +1720,10 @@ function renderResult(r) {
   var copyBtn = $('#copyLinkBtn');
   if (copyBtn) copyBtn.addEventListener('click', function () {
     var url = location.origin + location.pathname + '?mint=' + encodeURIComponent(r.mint);
-    var done = function () { copyBtn.textContent = t('copied'); setTimeout(function () { copyBtn.textContent = t('copyLink'); }, 2000); };
+    var done = function () {
+      copyBtn.innerHTML = ICON_CHECK; copyBtn.classList.add('is-done'); copyBtn.title = t('copied');
+      setTimeout(function () { copyBtn.innerHTML = ICON_COPY; copyBtn.classList.remove('is-done'); copyBtn.title = t('copyLink'); }, 2000);
+    };
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(url).then(done, function () { fallbackCopy(url); done(); });
     } else { fallbackCopy(url); done(); }
@@ -1955,13 +1987,13 @@ function drawReportCard(r) {
 function shareReportCard(r, btn) {
   var done = function () {
     if (!btn) return;
-    btn.textContent = t('shareDownloaded');
-    setTimeout(function () { btn.textContent = t('shareBtn'); }, 2000);
+    btn.innerHTML = ICON_CHECK; btn.classList.add('is-done'); btn.title = t('shareDownloaded');
+    setTimeout(function () { btn.innerHTML = ICON_SHARE; btn.classList.remove('is-done'); btn.title = t('shareBtn'); }, 2000);
   };
   var fail = function () {
     if (!btn) return;
-    btn.textContent = t('shareFailed');
-    setTimeout(function () { btn.textContent = t('shareBtn'); }, 2500);
+    btn.classList.add('is-failed'); btn.title = t('shareFailed');
+    setTimeout(function () { btn.classList.remove('is-failed'); btn.title = t('shareBtn'); }, 2500);
   };
   var canvas;
   try { canvas = drawReportCard(r); } catch (e) { fail(); return; }
@@ -2621,6 +2653,32 @@ function walletRowHtml(it) {
   '</button></li>';
 }
 
+/* Donat nilai dompet: 5 token teratas berdasarkan nilai USD + irisan
+ * "Lainnya" untuk sisanya. Memakai helper donat yang sama dengan donat
+ * holder (bentuk, ukuran, warna, light/dark konsisten). Token tanpa harga
+ * tidak punya nilai, jadi tidak masuk donat — dijelaskan lewat catatan di
+ * renderWallet, bukan diam-diam dihilangkan. Tengah donat: total estimasi
+ * nilai dompet, sama dengan angka di kartu ringkasan. */
+function walletDonutHtml(priced, total) {
+  var sorted = priced.slice().sort(function (a, b) { return b.value - a.value; });
+  var slices = [];
+  sorted.slice(0, 5).forEach(function (it, i) {
+    slices.push({
+      color: DONUT_COLORS[i],
+      label: it.symbol ? it.symbol : shortAddr(it.mint),
+      pct: (it.value / total) * 100
+    });
+  });
+  var rest = sorted.slice(5).reduce(function (s, it) { return s + it.value; }, 0);
+  if (sorted.length > 5 && rest > 0) {
+    slices.push({ color: DONUT_GROUP_COLOR, label: t('walletDonutOthers'), pct: (rest / total) * 100 });
+  }
+  var center = '$' + fmtCompact(total);
+  return '<div class="donut-wrap">' +
+    donutSvg(slices, center, t('walletDonutCenter'), t('walletDonutTitle') + ': ' + center) +
+    donutLegendHtml(slices) + '</div>';
+}
+
 function renderWallet() {
   var area = $('#walletArea');
   if (!area) return;
@@ -2649,13 +2707,46 @@ function renderWallet() {
   if (wallet.items.length > 0) {
     var rows = wallet.items.slice();
     if (wallet.sorted) rows.sort(walletSort);
-    html += '<div class="card"><ul class="wallet-list">' + rows.map(walletRowHtml).join('') + '</ul></div>';
+    /* Donat nilai dompet (di atas daftar): hanya token dengan harga yang
+     * punya nilai USD. Catatan tanpa-harga baru final setelah scan selesai,
+     * supaya token yang masih dicek tidak ikut terhitung. */
+    var priced = rows.filter(function (it) { return it.value != null && it.value > 0; });
+    var pricedTotal = priced.reduce(function (s, it) { return s + it.value; }, 0);
+    if (pricedTotal > 0) {
+      html += '<div class="card"><h2 class="card-title">' + esc(t('walletDonutTitle')) + '</h2>' +
+        walletDonutHtml(priced, pricedTotal);
+      if (!wallet.scanning) {
+        var noPrice = wallet.items.filter(function (it) { return it.status === 'done' && it.value == null; }).length;
+        if (noPrice > 0) {
+          html += '<p class="stamp wallet-donut-note">' + esc(t('walletNoPrice').replace('{n}', String(noPrice))) + '</p>';
+        }
+      }
+      html += '</div>';
+    } else if (wallet.loaded && !wallet.scanning) {
+      /* Semua token tanpa harga: donat berbasis nilai tidak bisa digambar. */
+      html += '<div class="card"><p class="stamp">' + esc(t('walletNoPriced')) + '</p></div>';
+    }
+    /* Daftar terlipat: 10 baris pertama; tombol membuka/menutup sisanya.
+     * Urutan tetap berisiko-tertinggi dulu, klik baris tetap ke ?mint=... */
+    var visible = walletExpanded ? rows : rows.slice(0, WALLET_LIST_PAGE);
+    html += '<div class="card"><ul class="wallet-list">' + visible.map(walletRowHtml).join('') + '</ul>';
+    if (rows.length > WALLET_LIST_PAGE) {
+      html += '<button class="btn-ghost wallet-toggle" type="button" id="walletToggle" ' +
+        'aria-expanded="' + walletExpanded + '">' +
+        esc(walletExpanded ? t('showLess') : t('showMore')) + '</button>';
+    }
+    html += '</div>';
   } else if (wallet.loaded && !wallet.scanning) {
     html += '<div class="card"><p class="empty-state">' + esc(t('walletEmpty')) + '</p></div>';
   }
   area.innerHTML = html;
   area.querySelectorAll('.wallet-row').forEach(function (btn) {
     btn.addEventListener('click', function () { runCheck(btn.getAttribute('data-mint')); });
+  });
+  var walletToggle = area.querySelector('#walletToggle');
+  if (walletToggle) walletToggle.addEventListener('click', function () {
+    walletExpanded = !walletExpanded;
+    renderWallet();
   });
 }
 
@@ -2689,6 +2780,7 @@ function runWalletScan(address) {
   wallet.loaded = false;
   wallet.sorted = false;
   wallet.done = 0;
+  walletExpanded = false;
   setWalletScanningUI(true);
   var area = $('#walletArea');
   area.innerHTML = '<div class="card"><div class="loading-card"><span class="spinner" aria-hidden="true"></span><span>' +

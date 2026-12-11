@@ -277,6 +277,21 @@ html[data-theme="dark"] .icon-sun { display: none; }
 }
 .mint-line button:hover { color: var(--accent); border-color: var(--accent); }
 
+/* Tombol ikon di baris mint (salin tautan + bagikan kartu): lingkaran 36px
+ * seperti .token-link, karena label teks diganti ikon saja. */
+.mint-line .icon-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--card); color: var(--text);
+  font: inherit; cursor: pointer; vertical-align: middle;
+  transition: border-color .15s ease, color .15s ease;
+}
+.mint-line .icon-btn:hover { border-color: var(--accent); color: var(--accent); }
+.mint-line .icon-btn svg { flex: 0 0 auto; }
+.mint-line .icon-btn.is-done { color: var(--good); border-color: var(--good); }
+.mint-line .icon-btn.is-failed { color: var(--danger); border-color: var(--danger); }
+
 /* ---------- Fase 6: tautan ikon di bawah nama token (logo-only, revisi) ---------- */
 .token-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 18px; }
 .token-link {
@@ -503,6 +518,10 @@ html[data-theme="dark"] .icon-sun { display: none; }
   .main { width: 100%; padding: 22px 16px 40px; }
   .page-head h1 { font-size: 24px; }
   .input-row { flex-direction: column; }
+  /* Di layout kolom, flex:1 pada input (flex-basis 0%) menimpa height:48px
+   * sehingga kolom input menciut ke tinggi konten (~18px) di HP. Kembalikan
+   * ke 48px seperti desktop; berlaku untuk #mintInput dan #walletInput. */
+  .input-row input { flex: 0 0 auto; height: 48px; }
   .btn-primary { width: 100%; }
   .auth-grid { grid-template-columns: 1fr; }
   .verdict-score { font-size: 36px; }
@@ -583,6 +602,8 @@ html[data-theme="dark"] .icon-sun { display: none; }
 .legend-pct { margin-left: auto; font-weight: 800; white-space: nowrap; }
 .holders-detail { margin-top: 16px; }
 .holders-toggle { margin-top: 14px; }
+.wallet-toggle { margin-top: 14px; }
+.wallet-donut-note { margin: 14px 0 0; }
 
 @media (max-width: 560px) {
   .donut-wrap { flex-direction: column; align-items: center; gap: 16px; }
