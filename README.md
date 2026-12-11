@@ -106,10 +106,8 @@ lalu buka http://localhost:8000/
 
 Thanks to all contributors
 
-[![Contributors](https://contrib.rocks/image?repo=minaverse/solsafe)](https://github.com/minaverse/solsafe/graphs/contributors)
-
-- [minaverse](https://github.com/minaverse) — maintainer, pembuat SolSafe
-- [srinvokers](https://github.com/srinvokers) — PR #1 (race condition & validasi URL) dan PR #2 (CSP, fmtPrice, donat holder, logo assets)
+[![minaverse](https://github.com/minaverse.png?size=64)](https://github.com/minaverse)
+[![srinvokers](https://github.com/srinvokers.png?size=64)](https://github.com/srinvokers)
 
 ## Lisensi
 
