@@ -106,8 +106,8 @@ lalu buka http://localhost:8000/
 
 Thanks to all contributors
 
-[![minaverse](https://github.com/minaverse.png?size=64)](https://github.com/minaverse)
-[![srinvokers](https://github.com/srinvokers.png?size=64)](https://github.com/srinvokers)
+[![minaverse](assets/contributor-minaverse.png)](https://github.com/minaverse)
+[![srinvokers](assets/contributor-srinvokers.png)](https://github.com/srinvokers)
 
 ## Lisensi
 
